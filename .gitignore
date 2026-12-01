@@ -1,0 +1,56 @@
+# Downloaded Pokémon sprites
+/src/assets/pokemon/
+/src/assets/pokemon_thumbnails/
+/src/assets/pokemon_webp/
+# Copied by frontend/scripts/copy-assets.mjs (derived from /src/assets/pokemon*)
+frontend/public/pokemon/
+frontend/public/pokemon_thumbnails/
+frontend/public/pokemon_webp/
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Virtual environments
+.venv/
+venv/
+env/
+
+# Node / frontend
+node_modules/
+frontend/dist/
+
+# Environment / secrets
+.env
+.env.*
+!.env.example
+
+# Generated diagnostic artifacts
+api_audit_report.json
+
+# Dev launcher logs (dev.py)
+logs/
+
+# Project workspace data (agent memory, session state)
+.workbuddy/
+
+# IDE
+.idea/
+.vscode/
+*.swp
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Screenshots
+screenshots/
+
+# Docs
+docs/
+
+
