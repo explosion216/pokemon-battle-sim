@@ -1,5 +1,6 @@
 // AI-GENERATED: This file was developed with AI assistance (Codex and DeepSeek). See README.md "AI Acknowledgement" and AI_USAGE.md for details.
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 import type { MoveInfo } from "../../types";
 import { titleCase, typeColor } from "../../utils/format";
 import { MoveTooltip } from "../MoveTooltip";
@@ -15,6 +16,7 @@ export function MoveSelector({
   onBack: () => void;
   busy: boolean;
 }) {
+  const { t } = useTranslation();
   const [selected, setSelected] = useState(0);
   const [tip, setTip] = useState<{ x: number; y: number; move: MoveInfo } | null>(null);
   const idx = moves[selected] ? selected : 0;
@@ -22,7 +24,7 @@ export function MoveSelector({
 
   return (
     <div className="card">
-      <h4>选择招式</h4>
+      <h4>{t("battle.chooseMove")}</h4>
       <div className="btn-grid">
         {moves.slice(0, 4).map((m, i) => {
           const usable = m.current_pp > 0;
@@ -43,9 +45,14 @@ export function MoveSelector({
                 <span className="type-chip" style={{ background: typeColor(m.move_type) }}>
                   {m.move_type.toUpperCase()}
                 </span>
-                威力 {m.power || "—"} · 命中 {m.accuracy}% · PP {m.current_pp}/{m.pp}
+                {t("battle.moveInfo", {
+                  power: m.power || "—",
+                  accuracy: m.accuracy,
+                  current: m.current_pp,
+                  pp: m.pp,
+                })}
               </div>
-              {!usable && <div className="muted">🚫 PP 耗尽</div>}
+              {!usable && <div className="muted">{t("battle.noPP")}</div>}
             </div>
           );
         })}
@@ -56,9 +63,9 @@ export function MoveSelector({
           disabled={busy || !chosen || chosen.current_pp <= 0}
           onClick={() => onUse(idx)}
         >
-          使用 {chosen ? titleCase(chosen.name) : ""} →
+          {t("battle.use", { name: chosen ? titleCase(chosen.name) : "" })}
         </button>
-        <button onClick={onBack}>← 返回</button>
+        <button onClick={onBack}>{t("common.back")}</button>
       </div>
 
       <MoveTooltip

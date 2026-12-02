@@ -1,4 +1,5 @@
 // AI-GENERATED: This file was developed with AI assistance (Codex and DeepSeek). See README.md "AI Acknowledgement" and AI_USAGE.md for details.
+import { useTranslation } from "react-i18next";
 import { hpColor } from "../../utils/format";
 
 export function HealthBar({
@@ -10,6 +11,7 @@ export function HealthBar({
   max: number;
   label?: string;
 }) {
+  const { t } = useTranslation();
   const cur = Math.max(0, current);
   const mx = Math.max(1, max);
   const ratio = Math.max(0, Math.min(1, cur / mx));
@@ -21,7 +23,7 @@ export function HealthBar({
         <span style={{ fontWeight: 700 }}>{label}</span>
         <span className="hp-num">
           {cur} / {mx}
-          {fainted ? " · FAINTED" : ""}
+          {fainted ? ` · ${t("battle.faintedShort")}` : ""}
         </span>
       </div>
       <div className="hp-bar-track">

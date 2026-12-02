@@ -1,4 +1,6 @@
 // AI-GENERATED: This file was developed with AI assistance (Codex and DeepSeek). See README.md "AI Acknowledgement" and AI_USAGE.md for details.
+import { useTranslation } from "react-i18next";
+
 export function TurnInfo({
   turnCount,
   needsSwitch,
@@ -8,19 +10,16 @@ export function TurnInfo({
   needsSwitch: boolean;
   winner: string | null;
 }) {
+  const { t } = useTranslation();
   if (winner) {
     const text =
       winner === "player"
-        ? "🏁 战斗结束！你获胜了！"
+        ? t("battle.win")
         : winner === "opponent"
-          ? "🏁 战斗结束！对手获胜！"
-          : "🏁 战斗结束！平局！";
+          ? t("battle.lose")
+          : t("battle.draw");
     return <div className="turn-banner result">{text}</div>;
   }
-  const label = needsSwitch ? "选择替补" : "选择行动";
-  return (
-    <div className="turn-banner">
-      第 {turnCount} 回合 · {label}
-    </div>
-  );
+  const label = needsSwitch ? t("battle.selectSub") : t("battle.selectAction");
+  return <div className="turn-banner">{t("battle.turn", { turn: turnCount, label })}</div>;
 }

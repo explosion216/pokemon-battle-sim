@@ -61,6 +61,7 @@ from src.models import (
     PokemonBattleData,
     title_name,
 )
+from src.i18n import normalize_lang, t
 from src.session.ai import choose_opponent_move, next_alive_index
 from src.session.party import PartyState
 from src.session.switch import SwitchService
@@ -96,6 +97,7 @@ def _handle_knockouts(
     opponent_hps: List[int],
     *,
     player_choice: bool = False,
+    lang: str = "en",
 ) -> tuple:
     """Record FAINT and switch in replacements for any side that fainted.
 
@@ -120,14 +122,14 @@ def _handle_knockouts(
 
     if player_out:
         fallen = player_team[pi]["pokemon"]
-        _record(FAINT, actor="player", text=f"{title_name(fallen)} 倒下了！",
-                hp_updates={"player": 0})
-        logs.append(f"{title_name(fallen)} 倒下了！")
+        text = t(lang, "faint_player", name=title_name(fallen))
+        _record(FAINT, actor="player", text=text, hp_updates={"player": 0})
+        logs.append(text)
     if opponent_out:
         fallen = opponent_team[oi]["pokemon"]
-        _record(FAINT, actor="opponent", text=f"Wild {title_name(fallen)} fainted!",
-                hp_updates={"opponent": 0})
-        logs.append(f"Wild {title_name(fallen)} fainted!")
+        text = t(lang, "faint_opponent", name=title_name(fallen))
+        _record(FAINT, actor="opponent", text=text, hp_updates={"opponent": 0})
+        logs.append(text)
 
     if not player_remaining and not opponent_remaining:
         state.winner = "draw"
@@ -142,10 +144,11 @@ def _handle_knockouts(
             recorder = active_recorder()
             if recorder is not None:
                 recorder.remap(opponent=opponent_team[new_oi]["pokemon"])
+            text = t(lang, "send_out_opponent",
+                     name=title_name(opponent_team[new_oi]["pokemon"]))
             _record(SWITCH_IN, actor="opponent",
-                    text=f"Opponent sent out {title_name(opponent_team[new_oi]['pokemon'])}!",
-                    hp_updates={"opponent": int(opponent_hps[new_oi])})
-            logs.append(f"Opponent sent out {title_name(opponent_team[new_oi]['pokemon'])}!")
+                    text=text, hp_updates={"opponent": int(opponent_hps[new_oi])})
+            logs.append(text)
         if player_out:
             if player_choice:
                 needs_switch = True
@@ -155,10 +158,11 @@ def _handle_knockouts(
                 recorder = active_recorder()
                 if recorder is not None:
                     recorder.remap(player=player_team[new_pi]["pokemon"])
+                text = t(lang, "send_out_player",
+                         name=title_name(player_team[new_pi]["pokemon"]))
                 _record(SWITCH_IN, actor="player",
-                        text=f"Go! {title_name(player_team[new_pi]['pokemon'])}!",
-                        hp_updates={"player": int(player_hps[new_pi])})
-                logs.append(f"Go! {title_name(player_team[new_pi]['pokemon'])}!")
+                        text=text, hp_updates={"player": int(player_hps[new_pi])})
+                logs.append(text)
 
     state.player_hp = player_hps[state.player_idx]
     state.opponent_hp = opponent_hps[state.opponent_idx]
@@ -176,6 +180,7 @@ class BattleSession:
         mode: str = "normal",
         rng: Optional[random.Random] = None,
         metronome_catalog: Optional[Dict[str, Move]] = None,
+        lang: str = "en",
     ):
         """Construct a session from two built teams.
 
@@ -203,6 +208,7 @@ class BattleSession:
             (player_team, opponent_team)
         )
         self.mode = mode
+        self.lang = normalize_lang(lang)
 
         self._rng = rng if rng is not None else random.Random()
         self._metronome_catalog = metronome_catalog
@@ -267,8 +273,8 @@ class BattleSession:
             opponent_idx=0,
         )
         self.battle_log = [
-            f"Go! {title_name(player_active)}!",
-            f"Your opponent sent out {title_name(opponent_active)}!",
+            t(self.lang, "opening_player", name=title_name(player_active)),
+            t(self.lang, "opening_opponent", name=title_name(opponent_active)),
         ]
         self.battle_log_turns = [0, 0]
         self.last_turn_summary = []
@@ -527,19 +533,20 @@ class BattleSession:
             if recorder is not None:
                 recorder.remap(player=new_pokemon)
             _record(SWITCH_IN, actor="player",
-                    text=f"Go! {title_name(new_pokemon)}!",
+                    text=t(self.lang, "send_out_player", name=title_name(new_pokemon)),
                     hp_updates={"player": state.player_hp})
             if recorder is not None:
                 recorder.finalize(
                     TURN_END,
-                    text=f"第 {state.turn_count} 回合结束",
+                    text=t(self.lang, "turn_end", turn=state.turn_count),
                     hp_player=state.player_hp,
                     hp_opponent=state.opponent_hp,
                 )
                 if state.winner is not None:
                     recorder.finalize(
                         BATTLE_END,
-                        text="🏁 战斗结束！" if state.winner == "player" else "🏁 战斗结束……",
+                        text=t(self.lang, "battle_end_win" if state.winner == "player"
+                               else "battle_end_lose"),
                         hp_player=state.player_hp,
                         hp_opponent=state.opponent_hp,
                     )
@@ -548,7 +555,7 @@ class BattleSession:
             stop_recording()
             raise
 
-        switch_log = f"Go! {title_name(new_pokemon)}!"
+        switch_log = t(self.lang, "send_out_player", name=title_name(new_pokemon))
         self.battle_log.append(switch_log)
         self.battle_log_turns.append(state.turn_count)
         self.last_turn_summary.append(switch_log)
@@ -583,6 +590,7 @@ class BattleSession:
             self.player_team_hps,
             self.opponent_team_hps,
             player_choice=player_choice,
+            lang=self.lang,
         )
 
     def _finish_resolution(self, summary: List[str], needs_switch: bool) -> TurnResult:
@@ -611,14 +619,15 @@ class BattleSession:
         if recorder is not None:
             recorder.finalize(
                 TURN_END,
-                text=f"第 {turn} 回合结束",
+                text=t(self.lang, "turn_end", turn=turn),
                 hp_player=state.player_hp,
                 hp_opponent=state.opponent_hp,
             )
             if state.winner is not None:
                 recorder.finalize(
                     BATTLE_END,
-                    text="🏁 战斗结束！" if state.winner == "player" else "🏁 战斗结束……",
+                    text=t(self.lang, "battle_end_win" if state.winner == "player"
+                           else "battle_end_lose"),
                     hp_player=state.player_hp,
                     hp_opponent=state.opponent_hp,
                 )
@@ -654,6 +663,7 @@ class BattleSession:
         """Export the complete battle state as a JSON-serializable dict."""
         return {
             "mode": self.mode,
+            "lang": self.lang,
             "status": self._status.value,
             "rng": _rng_state_to_dict(self._rng),
             "state": self.state.to_dict() if self.state is not None else None,
@@ -693,6 +703,7 @@ class BattleSession:
         data = deepcopy(data)
         session = cls.__new__(cls)
         session.mode = data["mode"]
+        session.lang = normalize_lang(data.get("lang", "en"))
         session._rng = _rng_state_from_dict(data["rng"])
         session._metronome_catalog = None
         session.state = BattleState.from_dict(data["state"]) if data.get("state") else None

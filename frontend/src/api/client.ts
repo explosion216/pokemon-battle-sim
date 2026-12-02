@@ -11,6 +11,7 @@ import type {
   TeamEntryInput,
   TurnActionResponse,
 } from "../types";
+import { getLanguage } from "../i18n";
 
 const BASE = "/api/v1";
 
@@ -64,7 +65,7 @@ export const api = {
   recommendMoves: (name: string, style: string) =>
     request<{ style: string; moves: RecommendedMove[]; ability: string }>(
       "/pokemon/recommend",
-      { method: "POST", body: JSON.stringify({ name, style }) }
+      { method: "POST", body: JSON.stringify({ name, style, lang: getLanguage() }) }
     ),
 
   statsPreview: (body: {
@@ -104,7 +105,7 @@ export const api = {
   }) =>
     request<{ battle_id: string; status: string }>("/battles", {
       method: "POST",
-      body: JSON.stringify(body),
+      body: JSON.stringify({ ...body, lang: getLanguage() }),
     }),
 
   getState: (battleId: string) => request<BattleStateResponse>(`/battles/${battleId}`),

@@ -1,12 +1,13 @@
 // AI-GENERATED: This file was developed with AI assistance (Codex and DeepSeek). See README.md "AI Acknowledgement" and AI_USAGE.md for details.
 import { useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
+import { useTranslation } from "react-i18next";
 import type { CSSProperties } from "react";
 import type { BuiltPokemon } from "../../types";
 import { TeamPokemonCard } from "./TeamPokemonCard";
 
 /**
- * A reorderable slot inside "我的队伍". Uses a stable `team:{entryId}` id so
+ * A reorderable slot inside "My Team". Uses a stable `team:{entryId}` id so
  * drag identities never depend on array indices.
  */
 export function SortableTeamCard({
@@ -22,6 +23,7 @@ export function SortableTeamCard({
   onEdit: () => void;
   onRemove: () => void;
 }) {
+  const { t } = useTranslation();
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } =
     useSortable({ id: `team:${entryId}` });
 
@@ -46,15 +48,15 @@ export function SortableTeamCard({
           {index + 1}
         </span>
         <span className="muted" style={{ fontSize: "0.74rem" }}>
-          {index === 0 ? "首发" : "替补"}
+          {index === 0 ? t("team.lead") : t("team.bench")}
         </span>
       </div>
       <TeamPokemonCard
         id={entryId}
         pokemon={pokemon}
         actions={[
-          { key: "edit", label: "编辑", onClick: onEdit },
-          { key: "remove", label: "移出队伍", cls: "danger", onClick: onRemove },
+          { key: "edit", label: t("team.edit"), onClick: onEdit },
+          { key: "remove", label: t("team.remove"), cls: "danger", onClick: onRemove },
         ]}
       />
     </div>

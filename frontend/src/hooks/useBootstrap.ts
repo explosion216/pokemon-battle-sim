@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { api, ApiError } from "../api/client";
 import type { PokedexCatalog } from "../types";
+import i18n from "../i18n";
 
 export interface CacheStatus {
   status: "NOT_STARTED" | "INITIALIZING" | "READY" | "FAILED" | string;
@@ -38,18 +39,19 @@ const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
  *   but raised internally.
  */
 function classifyError(e: unknown): BootstrapError {
+  const t = i18n.t.bind(i18n);
   if (e instanceof ApiError) {
     if (e.status === 502 || e.status === 504) {
       return {
         kind: "backend_unreachable",
-        banner: "无法连接后端服务，请检查 FastAPI 是否已启动。",
-        detail: `后端网关返回 ${e.status}，请确认 uvicorn 正在监听 8001 端口。`,
+        banner: t("bootstrap.backendUnreachableBanner"),
+        detail: t("bootstrap.backendGatewayDetail", { status: e.status }),
       };
     }
     if (e.code === "INTERNAL_ERROR") {
       return {
         kind: "internal_error",
-        banner: "图鉴数据加载失败，请查看后端错误日志。",
+        banner: t("bootstrap.internalErrorBanner"),
         detail: e.message,
       };
     }
@@ -58,49 +60,50 @@ function classifyError(e: unknown): BootstrapError {
     if (e.code === "ERROR" && e.status >= 500) {
       return {
         kind: "backend_unreachable",
-        banner: "无法连接后端服务，请检查 FastAPI 是否已启动。",
-        detail: `后端返回 ${e.status}（${e.message}），请确认 uvicorn 正在监听 8001 端口。`,
+        banner: t("bootstrap.backendUnreachableBanner"),
+        detail: t("bootstrap.backendStatusDetail", { status: e.status, message: e.message }),
       };
     }
     return {
       kind: "unknown",
-      banner: "图鉴数据加载失败。",
+      banner: t("bootstrap.loadFailedBanner"),
       detail: `${e.code}: ${e.message}`,
     };
   }
   if (e instanceof TypeError) {
     return {
       kind: "backend_unreachable",
-      banner: "无法连接后端服务，请检查 FastAPI 是否已启动。",
+      banner: t("bootstrap.backendUnreachableBanner"),
       detail: e.message,
     };
   }
   return {
     kind: "unknown",
-    banner: "图鉴数据加载失败。",
+    banner: t("bootstrap.loadFailedBanner"),
     detail: e instanceof Error ? e.message : String(e),
   };
 }
 
 function classifyCacheFailure(st: CacheStatus): BootstrapError {
+  const t = i18n.t.bind(i18n);
   if (st.error_code === "POKEDEX_UPSTREAM_FAILED") {
     return {
       kind: "pokedex_unreachable",
-      banner: "无法连接本地 PokéAPI，请检查数据服务。",
-      detail: st.error ?? "本地 PokéAPI 未响应。",
+      banner: t("bootstrap.pokedexUnreachableBanner"),
+      detail: st.error ?? t("bootstrap.pokedexUnreachableDetail"),
     };
   }
   if (st.error_code === "POKEDEX_BUILD_FAILED") {
     return {
       kind: "internal_error",
-      banner: "图鉴数据加载失败，请查看后端错误日志。",
-      detail: st.error ?? "后端建立图鉴缓存时出错。",
+      banner: t("bootstrap.buildFailedBanner"),
+      detail: st.error ?? t("bootstrap.buildFailedDetail"),
     };
   }
   return {
     kind: "cache_failed",
-    banner: "本地图鉴缓存初始化失败。",
-    detail: st.error ?? "图鉴缓存初始化失败",
+    banner: t("bootstrap.cacheFailedBanner"),
+    detail: st.error ?? t("bootstrap.cacheFailedDetail"),
   };
 }
 

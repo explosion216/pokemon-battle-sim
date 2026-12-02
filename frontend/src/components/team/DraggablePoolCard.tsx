@@ -1,14 +1,15 @@
 // AI-GENERATED: This file was developed with AI assistance (Codex and DeepSeek). See README.md "AI Acknowledgement" and AI_USAGE.md for details.
 import { useDraggable } from "@dnd-kit/core";
 import { CSS } from "@dnd-kit/utilities";
+import { useTranslation } from "react-i18next";
 import type { CSSProperties } from "react";
 import type { BuiltPokemon } from "../../types";
 import { TeamPokemonCard } from "./TeamPokemonCard";
 
 /**
- * A draggable card in "构建保存池". It can be dragged into "我的队伍" to add
- * the Pokémon. The "加入队伍" button has been removed; dragging is the primary
- * way to add a pooled Pokémon to the team.
+ * A draggable card in the build pool. It can be dragged into "My Team" to add
+ * the Pokémon. The "add to team" button has been removed; dragging is the
+ * primary way to add a pooled Pokémon to the team.
  */
 export function DraggablePoolCard({
   entryId,
@@ -21,6 +22,7 @@ export function DraggablePoolCard({
   onEdit: () => void;
   onRemove: () => void;
 }) {
+  const { t } = useTranslation();
   const { attributes, listeners, setNodeRef, transform, isDragging } = useDraggable({
     id: `pool:${entryId}`,
   });
@@ -41,8 +43,8 @@ export function DraggablePoolCard({
         id={entryId}
         pokemon={pokemon}
         actions={[
-          { key: "edit", label: "编辑", onClick: onEdit },
-          { key: "remove", label: "移除", cls: "danger", onClick: onRemove },
+          { key: "edit", label: t("team.edit"), onClick: onEdit },
+          { key: "remove", label: t("team.remove"), cls: "danger", onClick: onRemove },
         ]}
       />
     </div>

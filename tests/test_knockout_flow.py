@@ -57,7 +57,7 @@ class KnockoutFlowTests(unittest.TestCase):
         faint = next(e for e in events if e.type == FAINT)
         self.assertEqual(faint.actor, "player")
         self.assertEqual(faint.hp_player, 0)
-        self.assertTrue(any("倒下了" in line for line in logs))
+        self.assertTrue(any("fainted" in line for line in logs))
 
     def test_final_opponent_knockout_records_faint_and_sets_winner(self):
         player_team = _team("bulbasaur")

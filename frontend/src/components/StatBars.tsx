@@ -1,11 +1,15 @@
 // AI-GENERATED: This file was developed with AI assistance (Codex and DeepSeek). See README.md "AI Acknowledgement" and AI_USAGE.md for details.
-const STAT_LABELS: [string, string, string?][] = [
-  ["hp", "HP"],
-  ["attack", "攻击"],
-  ["defense", "防御"],
-  ["sp_attack", "特攻", "special-attack"],
-  ["sp_defense", "特防", "special-defense"],
-  ["speed", "速度"],
+import { useTranslation } from "react-i18next";
+import { statName } from "../utils/format";
+
+// PokéAPI stat keys in display order.
+const STAT_KEYS: [string, string?][] = [
+  ["hp"],
+  ["attack"],
+  ["defense"],
+  ["sp_attack", "special-attack"],
+  ["sp_defense", "special-defense"],
+  ["speed"],
 ];
 
 const STAT_COLORS: Record<string, string> = {
@@ -18,17 +22,19 @@ const STAT_COLORS: Record<string, string> = {
 };
 
 export function StatBars({ stats }: { stats: Record<string, number> }) {
+  const { t } = useTranslation();
+  void t; // subscribe to language changes (labels resolve via statName)
   const max = 160;
   return (
     <div>
-      {STAT_LABELS.map(([key, label, altKey]) => {
+      {STAT_KEYS.map(([key, altKey]) => {
         // Pokédex profiles use PokéAPI keys ("special-attack"); built battle
         // Pokémon use normalized keys ("sp_attack"). Support both.
         const val = Number(stats?.[key] ?? stats?.[altKey ?? ""] ?? 0);
         const pct = Math.max(2, Math.min(100, (val / max) * 100));
         return (
           <div key={key} className="stat-bar">
-            <span className="label">{label}</span>
+            <span className="label">{statName(key)}</span>
             <div className="track">
               <div
                 className="fill"

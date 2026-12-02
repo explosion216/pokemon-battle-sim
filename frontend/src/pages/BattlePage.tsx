@@ -1,4 +1,5 @@
 // AI-GENERATED: This file was developed with AI assistance (Codex and DeepSeek). See README.md "AI Acknowledgement" and AI_USAGE.md for details.
+import { useTranslation } from "react-i18next";
 import { useBattle } from "../hooks/useBattle";
 import { mergeActive } from "../utils/presentation";
 import { ActionSelector } from "../components/battle/ActionSelector";
@@ -17,6 +18,7 @@ export function BattlePage({
   battleId: string;
   onExit: () => void;
 }) {
+  const { t } = useTranslation();
   const {
     state,
     presentation,
@@ -32,13 +34,15 @@ export function BattlePage({
   } = useBattle(battleId);
 
   if (loading && !state) {
-    return <div className="app"><div className="loading">正在进入战斗…</div></div>;
+    return <div className="app"><div className="loading">{t("battle.entering")}</div></div>;
   }
 
   if (!state) {
     return (
       <div className="app">
-        <div className="error-banner">无法加载战斗状态{error ? `：${error}` : ""}</div>
+        <div className="error-banner">
+          {t("battle.loadFailed", { error: error ? `：${error}` : "" })}
+        </div>
       </div>
     );
   }

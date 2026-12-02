@@ -1,4 +1,6 @@
 // AI-GENERATED: This file was developed with AI assistance (Codex and DeepSeek). See README.md "AI Acknowledgement" and AI_USAGE.md for details.
+import { useTranslation } from "react-i18next";
+
 export function BattleHeader({
   mode,
   onModeChange,
@@ -8,26 +10,27 @@ export function BattleHeader({
   onModeChange: (m: "fast" | "normal") => void;
   onExit: () => void;
 }) {
+  const { t } = useTranslation();
   return (
     <div className="topbar">
-      <h1>⚔️ 宝可梦对战</h1>
+      <h1>{t("battle.title")}</h1>
       <div className="row">
         <div className="seg">
           <button
             className={mode === "fast" ? "active" : ""}
             onClick={() => onModeChange("fast")}
           >
-            ⚡ 快速
+            {t("battle.fast")}
           </button>
           <button
             className={mode === "normal" ? "active" : ""}
             onClick={() => onModeChange("normal")}
           >
-            🎬 正常速度
+            {t("battle.normal")}
           </button>
         </div>
         <button className="danger" onClick={onExit}>
-          🚪 退出
+          {t("battle.exit")}
         </button>
       </div>
     </div>

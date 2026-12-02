@@ -1,7 +1,8 @@
 // AI-GENERATED: This file was developed with AI assistance (Codex and DeepSeek). See README.md "AI Acknowledgement" and AI_USAGE.md for details.
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 import type { BuiltPokemon } from "../../types";
-import { titleCase, typeColor } from "../../utils/format";
+import { titleCase, typeColor, typeName } from "../../utils/format";
 import { getPokemonImage } from "../../utils/pokemonAssets";
 import { StatBars } from "../StatBars";
 
@@ -18,6 +19,7 @@ export function TeamPokemonCard({
   actions,
   defaultDetail,
 }: TeamPokemonCardProps) {
+  const { t } = useTranslation();
   const [showDetail, setShowDetail] = useState(!!defaultDetail);
   const displayName = pokemon.nickname
     ? `${pokemon.nickname}（${titleCase(pokemon.name)}）`
@@ -36,31 +38,31 @@ export function TeamPokemonCard({
           {displayName} · Lv.{pokemon.level}
         </div>
         <div style={{ margin: "3px 0" }}>
-          {pokemon.types.map((t) => (
-            <span key={t} className="type-chip" style={{ background: typeColor(t) }}>
-              {titleCase(t)}
+          {pokemon.types.map((tp) => (
+            <span key={tp} className="type-chip" style={{ background: typeColor(tp) }}>
+              {typeName(tp)}
             </span>
           ))}
         </div>
         <div className="muted">
-          特性：{titleCase(pokemon.ability)} · 性格：{pokemon.nature}
+          {t("common.ability")}：{titleCase(pokemon.ability)} · {t("common.nature")}：{pokemon.nature}
         </div>
         <div className="muted">
-          招式：{pokemon.moves.map((m) => titleCase(m.name)).join(" / ")}
+          {t("common.moves")}：{pokemon.moves.map((m) => titleCase(m.name)).join(" / ")}
         </div>
         <button
           className="muted"
           style={{ padding: 0, background: "none", border: "none", fontSize: "0.78rem" }}
           onClick={() => setShowDetail((v) => !v)}
         >
-          {showDetail ? "收起详情 ▲" : "查看详情 ▼"}
+          {showDetail ? t("team.collapseDetails") : t("team.viewDetails")}
         </button>
 
         {showDetail && (
           <div className="pokemon-detail">
             <StatBars stats={pokemon.stats} />
             <div className="muted" style={{ marginTop: 8 }}>
-              招式：{" "}
+              {t("common.moves")}：{" "}
               {pokemon.moves.map((m) => (
                 <span key={m.name} style={{ marginRight: 8 }}>
                   {titleCase(m.name)}（{m.current_pp}/{m.pp}）

@@ -63,10 +63,11 @@ class BattleSessionManager:
         opponent_team: List[Dict],
         *,
         mode: str = "normal",
+        lang: str = "en",
     ) -> str:
         """Create + initialize a battle, register it, and return its battle_id."""
         battle_id = str(uuid.uuid4())
-        session = self._factory.create(player_team, opponent_team, mode=mode)
+        session = self._factory.create(player_team, opponent_team, mode=mode, lang=lang)
         self._sessions[battle_id] = session
         self._locks[battle_id] = asyncio.Lock()
         return battle_id

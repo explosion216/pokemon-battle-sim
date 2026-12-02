@@ -1,5 +1,6 @@
 // AI-GENERATED: This file was developed with AI assistance (Codex and DeepSeek). See README.md "AI Acknowledgement" and AI_USAGE.md for details.
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 import { DndContext, DragOverlay, pointerWithin } from "@dnd-kit/core";
 import type { DragStartEvent, DragOverEvent, DragEndEvent } from "@dnd-kit/core";
 import { SortableContext, verticalListSortingStrategy } from "@dnd-kit/sortable";
@@ -33,6 +34,7 @@ export function TeamBuilderPage({
   onOpenPokedex: () => void;
   onStartBattle: (battleId: string) => void;
 }) {
+  const { t } = useTranslation();
   const {
     pool,
     team,
@@ -58,16 +60,14 @@ export function TeamBuilderPage({
   const [hoverTeam, setHoverTeam] = useState(false);
   const sensors = useTeamDragSensors();
 
-  const dexOf = (name: string) => catalog?.pokemon[name.toLowerCase()]?.id;
-
   if (!catalog) {
     return (
       <div className="app">
-        <h1>准备你的队伍</h1>
+        <h1>{t("team.title")}</h1>
         {catalogError ? (
-          <div className="error-banner">图鉴加载失败：{catalogError}</div>
+          <div className="error-banner">{t("team.loadFailed", { error: catalogError })}</div>
         ) : (
-          <div className="loading">正在加载宝可梦图鉴…</div>
+          <div className="loading">{t("team.loading")}</div>
         )}
       </div>
     );
@@ -80,10 +80,10 @@ export function TeamBuilderPage({
       } else {
         updateTeamEntry(builder.editTarget.entryId, pokemon);
       }
-      setNotice("已保存修改");
+      setNotice(t("team.savedEdit"));
     } else {
       addToPool(pokemon);
-      setNotice("已保存到构建池");
+      setNotice(t("team.savedToPool"));
     }
     closeBuilder();
   };
@@ -92,11 +92,11 @@ export function TeamBuilderPage({
   // cross-container drag; the old "加入队伍" button is gone.
   const addToTeamWithLimit = (pokemon: BuiltPokemon) => {
     if (team.length >= MAX_TEAM) {
-      setNotice(`队伍已满（${MAX_TEAM} 只）`);
+      setNotice(t("team.teamFull", { max: MAX_TEAM }));
       return;
     }
     addToTeam(pokemon);
-    setNotice("已加入队伍");
+    setNotice(t("team.addedToTeam"));
   };
 
   const startBattle = async () => {
@@ -104,7 +104,7 @@ export function TeamBuilderPage({
     setBusy(true);
     setError(null);
     try {
-      const playerSpecies = new Set(team.map((t) => t.pokemon.name));
+      const playerSpecies = new Set(team.map((tm) => tm.pokemon.name));
       const opponentPool = catalog.names.filter((n) => !playerSpecies.has(n)) as string[];
       const opponentTeam: TeamEntryInput[] = [];
       const used = new Set<string>();
@@ -188,29 +188,28 @@ export function TeamBuilderPage({
     <div className="app">
       <div className="topbar">
         <div>
-          <h1>准备你的队伍</h1>
-          <div className="muted">自定义出战宝可梦，构建你的战斗队伍。</div>
+          <h1>{t("team.title")}</h1>
+          <div className="muted">{t("team.subtitle")}</div>
         </div>
         <button className="primary" onClick={onOpenPokedex}>
-          📖 宝可梦图鉴
+          {t("team.openPokedex")}
         </button>
       </div>
 
       <div className="divider" />
-      <h2 style={{ fontSize: "1.1rem" }}>队伍构筑</h2>
+      <h2 style={{ fontSize: "1.1rem" }}>{t("team.teamBuilding")}</h2>
       <div className="muted" style={{ marginBottom: 12 }}>
-        从「构建保存池」把宝可梦拖入队伍，或在队伍内拖动调整出战顺序。队伍最多 {MAX_TEAM}{" "}
-        只。对战开始时，敌方队伍将随机生成与你队伍数量相同的宝可梦。
+        {t("team.instructions", { max: MAX_TEAM })}
       </div>
 
       <div className="row" style={{ marginBottom: 14 }}>
         <button className="primary" disabled={!team.length || busy} onClick={startBattle}>
-          {busy ? "正在生成对战…" : "⚔ 开始对战 →"}
+          {busy ? t("team.generating") : t("team.startBattle")}
         </button>
         <div className="muted">
           {team.length
-            ? `我的队伍 · ${team.length}/${MAX_TEAM} 只 · 敌方随机生成 ${team.length} 只。`
-            : "请先从构建池拖入至少 1 只宝可梦。"}
+            ? t("team.myTeamCount", { count: team.length, max: MAX_TEAM })
+            : t("team.needOne")}
         </div>
       </div>
 
@@ -228,11 +227,11 @@ export function TeamBuilderPage({
         <div className="two-col">
           <div className="card">
             <div className="spread">
-              <h3>📦 构建保存池 · {pool.length} 只</h3>
+              <h3>{t("team.poolTitle", { count: pool.length })}</h3>
             </div>
-            <div className="muted" style={{ marginBottom: 8 }}>拖动宝可梦到「我的队伍」即可加入</div>
+            <div className="muted" style={{ marginBottom: 8 }}>{t("team.dragHint")}</div>
             <button className="primary" style={{ width: "100%" }} onClick={() => openNewBuilder()}>
-              ➕ 构建宝可梦
+              {t("team.buildPokemon")}
             </button>
             <div style={{ marginTop: 10 }}>
               {pool.map((entry) => (
@@ -244,14 +243,14 @@ export function TeamBuilderPage({
                   onRemove={() => removePoolEntry(entry.id)}
                 />
               ))}
-              {!pool.length && <div className="muted">还没有保存的宝可梦。点击「构建宝可梦」创建。</div>}
+              {!pool.length && <div className="muted">{t("team.noSaved")}</div>}
             </div>
           </div>
 
           <div className="card">
-            <h3>⚔️ 我的队伍 · {team.length}/{MAX_TEAM}</h3>
+            <h3>{t("team.teamTitle", { count: team.length, max: MAX_TEAM })}</h3>
             <div className="muted" style={{ marginBottom: 8 }}>
-              当前出战队伍 · 拖动调整出战顺序 · 第一位为首发
+              {t("team.teamHint")}
             </div>
             <TeamDropZone active={hoverTeam}>
               <SortableContext items={teamIds} strategy={verticalListSortingStrategy}>
@@ -266,13 +265,13 @@ export function TeamBuilderPage({
                   />
                 ))}
               </SortableContext>
-              {!team.length && (
-                <div className="drop-hint">队伍还是空的。把宝可梦拖到这里开始组建。</div>
-              )}
+              {!team.length && <div className="drop-hint">{t("team.emptyTeam")}</div>}
             </TeamDropZone>
             {team.length > 0 && (
               <div className="muted">
-                出战顺序：{team.map((e, i) => `${i + 1}.${titleCase(e.pokemon.name)}`).join(" → ")}
+                {t("team.order", {
+                  order: team.map((e, i) => `${i + 1}.${titleCase(e.pokemon.name)}`).join(" → "),
+                })}
               </div>
             )}
           </div>

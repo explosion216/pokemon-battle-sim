@@ -34,6 +34,7 @@ class CreateBattleRequest(BaseModel):
     player_team: List[TeamEntry]
     opponent_team: List[TeamEntry]
     mode: str = "normal"
+    lang: Optional[str] = "en"
 
 
 class MoveRequest(BaseModel):

@@ -55,6 +55,7 @@ class BattleSessionFactory:
         *,
         mode: str = "normal",
         rng: Optional[random.Random] = None,
+        lang: str = "en",
     ) -> BattleSession:
         """Create and initialize a brand-new battle session."""
         session = BattleSession(
@@ -63,6 +64,7 @@ class BattleSessionFactory:
             mode=mode,
             rng=rng if rng is not None else self._rng_factory(),
             metronome_catalog=self._metronome_catalog,
+            lang=lang,
         )
         session.initialize()
         return session

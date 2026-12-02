@@ -7,6 +7,7 @@ import { TeamBuilderPage } from "./pages/TeamBuilderPage";
 import { useBootstrap } from "./hooks/useBootstrap";
 import { useImagePreload } from "./hooks/useImagePreload";
 import { TeamBuilderProvider, useTeamBuilder } from "./store/teamBuilder";
+import { LanguageToggle } from "./i18n/LanguageToggle";
 
 type Page = "landing" | "team" | "pokedex" | "battle";
 
@@ -62,12 +63,11 @@ function AppInner() {
     setPage("team");
   };
 
+  let content: JSX.Element;
   if (page === "battle" && battleId) {
-    return <BattlePage battleId={battleId} onExit={exitBattle} />;
-  }
-
-  if (page === "landing") {
-    return (
+    content = <BattlePage battleId={battleId} onExit={exitBattle} />;
+  } else if (page === "landing") {
+    content = (
       <LandingPage
         catalog={catalog}
         status={status}
@@ -77,20 +77,25 @@ function AppInner() {
         onStart={() => setPage("team")}
       />
     );
-  }
-
-  if (page === "pokedex" && catalog) {
-    return (
+  } else if (page === "pokedex" && catalog) {
+    content = (
       <PokedexPage catalog={catalog} onBack={() => setPage("team")} onBuild={buildFromPokedex} />
+    );
+  } else {
+    content = (
+      <TeamBuilderPage
+        catalog={catalog}
+        catalogError={error ? `${error.banner} ${error.detail}` : null}
+        onOpenPokedex={() => setPage("pokedex")}
+        onStartBattle={startBattle}
+      />
     );
   }
 
   return (
-    <TeamBuilderPage
-      catalog={catalog}
-      catalogError={error ? `${error.banner} ${error.detail}` : null}
-      onOpenPokedex={() => setPage("pokedex")}
-      onStartBattle={startBattle}
-    />
+    <>
+      <LanguageToggle />
+      {content}
+    </>
   );
 }

@@ -457,3 +457,27 @@ input:focus, select:focus { outline: none; border-color: var(--accent-2); }
   font-weight: 700;
 }
 .drag-overlay-card img { width: 44px; height: 44px; object-fit: contain; image-rendering: auto; }
+
+/* --- language toggle (fixed corner, available on every page) --- */
+.lang-corner {
+  position: fixed;
+  top: 14px;
+  right: 18px;
+  z-index: 100;
+}
+.lang-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 13px;
+  border-radius: 999px;
+  border: 1px solid var(--border-strong);
+  background: rgba(20, 26, 37, 0.92);
+  color: var(--text);
+  font-size: 0.8rem;
+  font-weight: 700;
+  cursor: pointer;
+  backdrop-filter: blur(6px);
+  transition: border-color 0.15s, background 0.15s;
+}
+.lang-toggle:hover:not(:disabled) { border-color: var(--accent-2); background: #26303f; }

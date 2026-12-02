@@ -1,9 +1,8 @@
 // AI-GENERATED: This file was developed with AI assistance (Codex and DeepSeek). See README.md "AI Acknowledgement" and AI_USAGE.md for details.
 // Compact status chips: primary status + relevant volatile statuses + substitute.
 
-import { STATUS_META, statusMeta, VOLATILE_STATUS_META } from "../utils/format";
-
-const VISIBLE_VOLATILE = Object.keys(VOLATILE_STATUS_META);
+import { useTranslation } from "react-i18next";
+import { statusMeta, visibleVolatileStatuses, volatileStatusMeta } from "../utils/format";
 
 export function StatusChips({
   status,
@@ -14,21 +13,20 @@ export function StatusChips({
   volatileStatuses: Record<string, number>;
   substituteHp: number;
 }) {
+  const { t } = useTranslation();
+  void t; // subscribe to language changes (labels resolve via format helpers)
+
   const chips: { label: string; abbr: string; color: string }[] = [];
 
-  const primary = status ? STATUS_META[status] ?? statusMeta(status) : null;
+  const primary = statusMeta(status);
   if (primary) chips.push(primary);
 
-  for (const key of VISIBLE_VOLATILE) {
-    const value = volatileStatuses?.[key];
-    if (value == null) continue;
-    if (typeof value === "number" && value <= 0) continue;
-    const meta = VOLATILE_STATUS_META[key];
-    if (meta) chips.push(meta);
+  for (const key of visibleVolatileStatuses(volatileStatuses)) {
+    chips.push(volatileStatusMeta(key));
   }
 
   if (substituteHp > 0) {
-    chips.push(VOLATILE_STATUS_META.substitute);
+    chips.push(volatileStatusMeta("substitute"));
   }
 
   if (!chips.length) return null;

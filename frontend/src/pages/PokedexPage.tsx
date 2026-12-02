@@ -1,9 +1,11 @@
 // AI-GENERATED: This file was developed with AI assistance (Codex and DeepSeek). See README.md "AI Acknowledgement" and AI_USAGE.md for details.
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 import type { PokedexCatalog } from "../types";
 import {
   titleCase,
   typeColor,
+  typeName,
   ALL_TYPES,
   filterAndSortSpecies,
   type SortOrder,
@@ -20,6 +22,7 @@ export function PokedexPage({
   onBack: () => void;
   onBuild: (species: string) => void;
 }) {
+  const { t } = useTranslation();
   const [selected, setSelected] = useState<string | null>(null);
   const [query, setQuery] = useState("");
   const [typeFilter, setTypeFilter] = useState<string | null>(null);
@@ -42,31 +45,33 @@ export function PokedexPage({
   return (
     <div className="app">
       <div className="topbar">
-        <h1>📖 宝可梦图鉴</h1>
+        <h1>{t("pokedex.title")}</h1>
         <div className="row">
-          <button onClick={() => setDense((v) => !v)}>{dense ? "宽松网格" : "紧凑网格"}</button>
-          <button onClick={onBack}>← 返回队伍设置</button>
+          <button onClick={() => setDense((v) => !v)}>
+            {dense ? t("pokedex.looseGrid") : t("pokedex.denseGrid")}
+          </button>
+          <button onClick={onBack}>{t("pokedex.backToTeam")}</button>
         </div>
       </div>
 
       <div className="filter-bar">
         <input
-          placeholder="搜索名称或编号…"
+          placeholder={t("pokedex.searchPlaceholder")}
           value={query}
           onChange={(e) => setQuery(e.target.value)}
         />
         <select value={typeFilter ?? ""} onChange={(e) => setTypeFilter(e.target.value || null)}>
-          <option value="">全部属性</option>
-          {ALL_TYPES.map((t) => (
-            <option key={t} value={t}>{titleCase(t)}</option>
+          <option value="">{t("pokedex.allTypes")}</option>
+          {ALL_TYPES.map((tp) => (
+            <option key={tp} value={tp}>{typeName(tp)}</option>
           ))}
         </select>
         <select value={sortOrder} onChange={(e) => setSortOrder(e.target.value as "asc" | "desc")}>
-          <option value="asc">编号升序</option>
-          <option value="desc">编号降序</option>
+          <option value="asc">{t("pokedex.asc")}</option>
+          <option value="desc">{t("pokedex.desc")}</option>
         </select>
         <div className="muted" style={{ alignSelf: "center" }}>
-          共 {filtered.length} / {catalog.names.length} 只
+          {t("pokedex.count", { filtered: filtered.length, total: catalog.names.length })}
         </div>
       </div>
 
@@ -91,9 +96,9 @@ export function PokedexPage({
               />
               <div className="name">{titleCase(name)}</div>
               <div>
-                {p.types.map((t) => (
-                  <span key={t} className="type-chip" style={{ background: typeColor(t), fontSize: "0.58rem", padding: "1px 6px" }}>
-                    {titleCase(t)}
+                {p.types.map((tp) => (
+                  <span key={tp} className="type-chip" style={{ background: typeColor(tp), fontSize: "0.58rem", padding: "1px 6px" }}>
+                    {typeName(tp)}
                   </span>
                 ))}
               </div>
@@ -103,9 +108,9 @@ export function PokedexPage({
       </div>
       {!filtered.length && (
         <div className="empty-state" style={{ marginTop: 14 }}>
-          没有找到匹配的宝可梦，试试其他关键词或属性。
+          {t("pokedex.noMatch")}
           <button onClick={() => { setQuery(""); setTypeFilter(null); }} style={{ marginLeft: 8 }}>
-            清空筛选
+            {t("pokedex.clearFilter")}
           </button>
         </div>
       )}

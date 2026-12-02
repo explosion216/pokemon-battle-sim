@@ -99,7 +99,7 @@ async def create_battle(
     opponent_team = _reconstruct_team(req.opponent_team)
     try:
         battle_id = manager.create_session(
-            player_team, opponent_team, mode=req.mode
+            player_team, opponent_team, mode=req.mode, lang=req.lang or "en"
         )
     except ValueError as exc:
         raise _map_value_error(exc)

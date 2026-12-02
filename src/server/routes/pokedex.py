@@ -211,6 +211,7 @@ def get_pokedex(request: Request) -> Dict:
 class RecommendRequest(BaseModel):
     name: str
     style: str = "均衡型"
+    lang: Optional[str] = "en"
 
 
 class StatsPreviewRequest(BaseModel):
@@ -230,7 +231,7 @@ def recommend(req: RecommendRequest, request: Request) -> Dict:
     if profile is None:
         raise HTTPException(404, detail={"code": "POKEMON_NOT_FOUND",
                                          "message": f"Unknown Pokémon: {req.name}"})
-    moves = recommend_moves(profile, catalog["moves"], req.style, count=6)
+    moves = recommend_moves(profile, catalog["moves"], req.style, count=6, lang=req.lang or "en")
     ability = recommend_ability(profile, [m["name"] for m in moves], catalog["moves"], req.style)
     return {"style": req.style, "moves": moves, "ability": ability}
 

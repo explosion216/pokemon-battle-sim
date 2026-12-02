@@ -1,15 +1,10 @@
 // AI-GENERATED: This file was developed with AI assistance (Codex and DeepSeek). See README.md "AI Acknowledgement" and AI_USAGE.md for details.
 import { useMemo, useState } from "react";
+import { useTranslation } from "react-i18next";
 import type { PokedexCatalog, PokemonProfile } from "../../types";
-import { titleCase, typeColor, typeMatchups, ALL_TYPES } from "../../utils/format";
+import { titleCase, typeColor, typeName, moveClassName, typeMatchups, ALL_TYPES } from "../../utils/format";
 import { getPokemonImage } from "../../utils/pokemonAssets";
 import { StatBars } from "../StatBars";
-
-const CLASS_LABELS: Record<string, string> = {
-  physical: "物理",
-  special: "特殊",
-  status: "变化",
-};
 
 export function PokedexDetail({
   name,
@@ -22,6 +17,7 @@ export function PokedexDetail({
   onBack: () => void;
   onBuild: (species: string) => void;
 }) {
+  const { t } = useTranslation();
   const profile: PokemonProfile = catalog.pokemon[name];
   const [moveQuery, setMoveQuery] = useState("");
   const [moveType, setMoveType] = useState<string | null>(null);
@@ -50,7 +46,7 @@ export function PokedexDetail({
 
   return (
     <div className="app">
-      <button onClick={onBack}>← 返回图鉴列表</button>
+      <button onClick={onBack}>{t("pokedex.backToDex")}</button>
 
       <div className="card" style={{ marginTop: 12 }}>
         <div className="detail-head">
@@ -66,24 +62,27 @@ export function PokedexDetail({
             </div>
             <h1 style={{ fontSize: "1.9rem", margin: "2px 0 6px" }}>{titleCase(profile.name)}</h1>
             <div>
-              {profile.types.map((t) => (
-                <span key={t} className="type-chip" style={{ background: typeColor(t) }}>
-                  {titleCase(t)}
+              {profile.types.map((tp) => (
+                <span key={tp} className="type-chip" style={{ background: typeColor(tp) }}>
+                  {typeName(tp)}
                 </span>
               ))}
             </div>
             <div className="muted" style={{ marginTop: 10 }}>
-              身高 {heightM.toFixed(1)} m · 体重 {weightKg.toFixed(1)} kg · 基础经验{" "}
-              {profile.base_experience ?? "—"}
+              {t("pokedex.heightWeight", {
+                height: heightM.toFixed(1),
+                weight: weightKg.toFixed(1),
+                exp: profile.base_experience ?? "—",
+              })}
             </div>
             <div className="muted">
-              特性：{profile.abilities.map(titleCase).join(" / ")}
+              {t("common.ability")}：{profile.abilities.map(titleCase).join(" / ")}
               {profile.hidden_abilities.length > 0 && (
-                <> · 隐藏特性：{profile.hidden_abilities.map(titleCase).join(" / ")}</>
+                <> · {t("common.hiddenAbility")}：{profile.hidden_abilities.map(titleCase).join(" / ")}</>
               )}
             </div>
             <button className="primary" style={{ marginTop: 14 }} onClick={() => onBuild(profile.name)}>
-              ⚔️ 选为出战宝可梦并去构筑
+              {t("pokedex.buildThis")}
             </button>
           </div>
         </div>
@@ -91,74 +90,71 @@ export function PokedexDetail({
 
       <div className="two-col" style={{ marginTop: 14 }}>
         <div className="card">
-          <h3>基础能力值</h3>
+          <h3>{t("pokedex.baseStats")}</h3>
           <StatBars stats={profile.stats} />
         </div>
         <div className="card">
-          <h3>属性克制</h3>
-          <div className="muted">弱于（2×）</div>
+          <h3>{t("pokedex.typeMatchups")}</h3>
+          <div className="muted">{t("pokedex.weakTo")}</div>
           <div className="matchup-group">
-            {(matchups.weak.length
-              ? matchups.weak
-              : []
-            ).map((t) => (
-              <span key={t} className="type-chip" style={{ background: typeColor(t) }}>
-                {titleCase(t)}
+            {matchups.weak.map((tp) => (
+              <span key={tp} className="type-chip" style={{ background: typeColor(tp) }}>
+                {typeName(tp)}
               </span>
             ))}
-            {!matchups.weak.length && <span className="muted">无</span>}
+            {!matchups.weak.length && <span className="muted">{t("common.none")}</span>}
           </div>
-          <div className="muted">抵抗（½×）</div>
+          <div className="muted">{t("pokedex.resistantTo")}</div>
           <div className="matchup-group">
-            {matchups.resistant.map((t) => (
-              <span key={t} className="type-chip" style={{ background: typeColor(t) }}>
-                {titleCase(t)}
+            {matchups.resistant.map((tp) => (
+              <span key={tp} className="type-chip" style={{ background: typeColor(tp) }}>
+                {typeName(tp)}
               </span>
             ))}
-            {!matchups.resistant.length && <span className="muted">无</span>}
+            {!matchups.resistant.length && <span className="muted">{t("common.none")}</span>}
           </div>
-          <div className="muted">免疫（0×）</div>
+          <div className="muted">{t("pokedex.immuneTo")}</div>
           <div className="matchup-group">
-            {matchups.immune.map((t) => (
-              <span key={t} className="type-chip" style={{ background: typeColor(t) }}>
-                {titleCase(t)}
+            {matchups.immune.map((tp) => (
+              <span key={tp} className="type-chip" style={{ background: typeColor(tp) }}>
+                {typeName(tp)}
               </span>
             ))}
-            {!matchups.immune.length && <span className="muted">无</span>}
+            {!matchups.immune.length && <span className="muted">{t("common.none")}</span>}
           </div>
         </div>
       </div>
 
       <div className="card" style={{ marginTop: 14 }}>
-        <h3>可学习招式（{moves.length}）</h3>
+        <h3>{t("pokedex.learnableMoves", { count: moves.length })}</h3>
         <div className="filter-bar">
           <input
-            placeholder="搜索招式…"
+            placeholder={t("pokedex.searchMoves")}
             value={moveQuery}
             onChange={(e) => setMoveQuery(e.target.value)}
           />
           <select value={moveType ?? ""} onChange={(e) => setMoveType(e.target.value || null)}>
-            <option value="">全部属性</option>
-            {ALL_TYPES.map((t) => (
-              <option key={t} value={t}>{titleCase(t)}</option>
+            <option value="">{t("pokedex.allTypes")}</option>
+            {ALL_TYPES.map((tp) => (
+              <option key={tp} value={tp}>{typeName(tp)}</option>
             ))}
           </select>
           <select value={moveClass ?? ""} onChange={(e) => setMoveClass(e.target.value || null)}>
-            <option value="">全部类别</option>
-            <option value="physical">物理</option>
-            <option value="special">特殊</option>
-            <option value="status">变化</option>
+            <option value="">{t("pokedex.allClasses")}</option>
+            <option value="physical">{moveClassName("physical")}</option>
+            <option value="special">{moveClassName("special")}</option>
+            <option value="status">{moveClassName("status")}</option>
           </select>
         </div>
         <table className="move-table">
           <thead>
             <tr>
-              <th>招式</th>
-              <th>属性</th>
-              <th>类别</th>
-              <th>威力</th>
-              <th>命中</th>
-              <th>PP</th>
+              <th>{t("pokedex.move")}</th>
+              <th>{t("pokedex.type")}</th>
+              <th>{t("pokedex.class")}</th>
+              <th>{t("pokedex.power")}</th>
+              <th>{t("pokedex.accuracy")}</th>
+              <th>{t("pokedex.pp")}</th>
             </tr>
           </thead>
           <tbody>
@@ -167,10 +163,10 @@ export function PokedexDetail({
                 <td style={{ fontWeight: 700 }}>{titleCase(mn)}</td>
                 <td>
                   <span className="type-chip" style={{ background: typeColor(move.move_type) }}>
-                    {titleCase(move.move_type)}
+                    {typeName(move.move_type)}
                   </span>
                 </td>
-                <td>{CLASS_LABELS[move.damage_class] ?? move.damage_class}</td>
+                <td>{moveClassName(move.damage_class)}</td>
                 <td>{move.power || "—"}</td>
                 <td>{move.accuracy}%</td>
                 <td>{move.pp}</td>
@@ -178,7 +174,7 @@ export function PokedexDetail({
             ))}
           </tbody>
         </table>
-        {!moves.length && <div className="empty-state">没有找到匹配的招式。</div>}
+        {!moves.length && <div className="empty-state">{t("pokedex.noMoves")}</div>}
       </div>
     </div>
   );

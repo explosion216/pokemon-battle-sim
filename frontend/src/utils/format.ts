@@ -1,5 +1,9 @@
 // AI-GENERATED: This file was developed with AI assistance (Codex and DeepSeek). See README.md "AI Acknowledgement" and AI_USAGE.md for details.
 // Formatting helpers, color palettes and status metadata (mirrors src/ui/components.py).
+// Display labels are localized via i18next; data names (species/moves/abilities)
+// stay in their PokéAPI English form.
+
+import i18n from "../i18n";
 
 export const MOVE_TYPE_COLORS: Record<string, string> = {
   normal: "#8a8f98",
@@ -24,52 +28,109 @@ export const MOVE_TYPE_COLORS: Record<string, string> = {
 
 export const typeColor = (t: string): string => MOVE_TYPE_COLORS[t] ?? "#77839a";
 
+export const titleCase = (s: string): string =>
+  s.replace(/-/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
+
+/** Localized type label (e.g. "Fire" / "火"). */
+export const typeName = (t: string): string =>
+  i18n.t(`type.${t}`, { defaultValue: titleCase(t) });
+
+/** Localized stat name (normalizes PokéAPI "special-attack" → "sp_attack"). */
+export function statName(key: string): string {
+  const norm =
+    key === "special-attack"
+      ? "sp_attack"
+      : key === "special-defense"
+        ? "sp_defense"
+        : key.replace(/-/g, "_");
+  return i18n.t(`stat.${norm}`, { defaultValue: titleCase(key) });
+}
+
+/** Localized move damage-class label ("physical"/"special"/"status"). */
+export const moveClassName = (cls: string): string =>
+  i18n.t(`moveClass.${cls}`, { defaultValue: titleCase(cls) });
+
+/** Localized weather label. */
+export const weatherName = (key: string): string =>
+  i18n.t(`weather.${key}`, { defaultValue: key });
+
+/** Localized terrain label. */
+export const terrainName = (key: string): string =>
+  i18n.t(`terrain.${key}`, { defaultValue: key });
+
+/** Localized status-condition label. */
+export const statusLabel = (key: string): string =>
+  i18n.t(`status.${key}`, { defaultValue: key });
+
 export interface StatusMeta {
   label: string;
   abbr: string;
   color: string;
 }
 
-// Primary (persistent) status conditions.
-export const STATUS_META: Record<string, StatusMeta> = {
-  burn: { label: "灼伤", abbr: "BRN", color: "#e8853b" },
-  poison: { label: "中毒", abbr: "PSN", color: "#9a62b3" },
-  "badly-poison": { label: "剧毒", abbr: "PSN", color: "#9a62b3" },
-  paralysis: { label: "麻痹", abbr: "PAR", color: "#d6a91d" },
-  sleep: { label: "睡眠", abbr: "SLP", color: "#8a8f98" },
-  freeze: { label: "冰冻", abbr: "FRZ", color: "#56aeb2" },
+// Primary (persistent) status conditions (labels come from i18n).
+const STATUS_META: Record<string, Omit<StatusMeta, "label">> = {
+  burn: { abbr: "BRN", color: "#e8853b" },
+  poison: { abbr: "PSN", color: "#9a62b3" },
+  "badly-poison": { abbr: "PSN", color: "#9a62b3" },
+  paralysis: { abbr: "PAR", color: "#d6a91d" },
+  sleep: { abbr: "SLP", color: "#8a8f98" },
+  freeze: { abbr: "FRZ", color: "#56aeb2" },
 };
 
 // Volatile (temporary) statuses the engine tracks that we surface compactly.
-export const VOLATILE_STATUS_META: Record<string, StatusMeta> = {
-  confusion: { label: "混乱", abbr: "CNF", color: "#cf5e89" },
-  "leech-seed": { label: "寄生种子", abbr: "SEED", color: "#55a66b" },
-  taunt: { label: "挑衅", abbr: "TAUNT", color: "#c45151" },
-  torment: { label: "折磨", abbr: "TORM", color: "#c45151" },
-  curse: { label: "诅咒", abbr: "CURSE", color: "#7564a8" },
-  flinch: { label: "畏缩", abbr: "FLINCH", color: "#d6a91d" },
-  ingrain: { label: "扎根", abbr: "ROOT", color: "#55a66b" },
-  "perish-song": { label: "灭亡之歌", abbr: "PERISH", color: "#7564a8" },
-  imprison: { label: "封印", abbr: "IMP", color: "#5f5e68" },
-  protect: { label: "守住", abbr: "PROT", color: "#8a8f98" },
-  substitute: { label: "替身", abbr: "SUB", color: "#7d8a9c" },
+const VOLATILE_STATUS_META: Record<string, Omit<StatusMeta, "label">> = {
+  confusion: { abbr: "CNF", color: "#cf5e89" },
+  "leech-seed": { abbr: "SEED", color: "#55a66b" },
+  taunt: { abbr: "TAUNT", color: "#c45151" },
+  torment: { abbr: "TORM", color: "#c45151" },
+  curse: { abbr: "CURSE", color: "#7564a8" },
+  flinch: { abbr: "FLINCH", color: "#d6a91d" },
+  ingrain: { abbr: "ROOT", color: "#55a66b" },
+  "perish-song": { abbr: "PERISH", color: "#7564a8" },
+  imprison: { abbr: "IMP", color: "#5f5e68" },
+  protect: { abbr: "PROT", color: "#8a8f98" },
+  substitute: { abbr: "SUB", color: "#7d8a9c" },
 };
 
-export const statusMeta = (status: string | null): StatusMeta | null =>
-  status ? STATUS_META[status] ?? { label: status, abbr: status.toUpperCase(), color: "#8a8f98" } : null;
+const VISIBLE_VOLATILE_KEYS = Object.keys(VOLATILE_STATUS_META);
 
-export const STAT_STAGE_LABELS: [string, string][] = [
-  ["attack", "攻击"],
-  ["defense", "防御"],
-  ["sp_attack", "特攻"],
-  ["sp_defense", "特防"],
-  ["speed", "速度"],
-  ["accuracy", "命中"],
-  ["evasion", "闪避"],
+export const statusMeta = (status: string | null): StatusMeta | null => {
+  if (!status) return null;
+  const meta = STATUS_META[status];
+  return {
+    label: statusLabel(status),
+    abbr: meta?.abbr ?? status.toUpperCase(),
+    color: meta?.color ?? "#8a8f98",
+  };
+};
+
+export const volatileStatusMeta = (status: string): StatusMeta => {
+  const meta = VOLATILE_STATUS_META[status];
+  return {
+    label: statusLabel(status),
+    abbr: meta?.abbr ?? status.toUpperCase(),
+    color: meta?.color ?? "#8a8f98",
+  };
+};
+
+/** Volatile statuses surfaced as compact chips (in a stable display order). */
+export const visibleVolatileStatuses = (volatile: Record<string, number>): string[] =>
+  VISIBLE_VOLATILE_KEYS.filter((key) => {
+    const value = volatile?.[key];
+    return value != null && (!(typeof value === "number") || value > 0);
+  });
+
+// The stat stages the battle engine tracks, in display order.
+export const STAT_STAGE_KEYS = [
+  "attack",
+  "defense",
+  "sp_attack",
+  "sp_defense",
+  "speed",
+  "accuracy",
+  "evasion",
 ];
-
-export const titleCase = (s: string): string =>
-  s.replace(/-/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
 
 export function hpColor(current: number, max: number): string {
   if (current <= 0) return "#64748b";
@@ -81,39 +142,35 @@ export function hpColor(current: number, max: number): string {
 
 // --- Event formatting -------------------------------------------------------
 
-const EVENT_LABELS: Record<string, string> = {
-  move_start: "使用招式",
-  move_hit: "命中",
-  move_miss: "未命中",
-  move_failed: "招式失败",
-  damage: "造成伤害",
-  heal: "回复",
-  stat_change: "能力变化",
-  status_apply: "状态施加",
-  status_damage: "状态伤害",
-  switch_out: "退场",
-  switch_in: "登场",
-  faint: "倒下",
-  weather_change: "天气变化",
-  field_change: "场地变化",
-  item_effect: "道具效果",
-  turn_end: "回合结束",
-  battle_end: "战斗结束",
-};
-
-export function eventText(e: { type: string; text: string; move?: string | null; amount?: number | null; stat?: string | null; delta?: number | null; status?: string | null }): string {
+export function eventText(e: {
+  type: string;
+  text: string;
+  move?: string | null;
+  amount?: number | null;
+  stat?: string | null;
+  delta?: number | null;
+  status?: string | null;
+}): string {
+  // The backend already emits localized (English) sentences in `text`.
   if (e.text) return e.text;
   const move = (e.move ?? "").replace(/-/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
-  const label = EVENT_LABELS[e.type] ?? e.type.replace(/_/g, " ");
-  if (e.type === "damage") return `${label}：${e.amount} 点伤害${move ? `（${move}）` : ""}`;
-  if (e.type === "heal") return `${label}：${e.amount} 点`;
-  if (e.type === "stat_change") {
-    const stat = (e.stat ?? "").replace(/_/g, " ");
-    const d = e.delta ?? 0;
-    return `${label}：${stat} ${d > 0 ? "+" : ""}${d}`;
+  const moveSuffix = move ? ` (${move})` : "";
+  const label = i18n.t(`event.${e.type}`, { defaultValue: e.type.replace(/_/g, " ") });
+  if (e.type === "damage") {
+    return i18n.t("event.damageLine", { amount: e.amount, move: moveSuffix });
   }
-  if (e.type === "status_apply") return `${label}：${e.status}`;
-  return label + (move ? `（${move}）` : "");
+  if (e.type === "heal") {
+    return i18n.t("event.healLine", { amount: e.amount });
+  }
+  if (e.type === "stat_change") {
+    const stat = statName(e.stat ?? "");
+    const d = e.delta ?? 0;
+    return i18n.t("event.statChangeLine", { stat, delta: d > 0 ? `+${d}` : String(d) });
+  }
+  if (e.type === "status_apply") {
+    return i18n.t("event.statusApplyLine", { status: e.status });
+  }
+  return label + moveSuffix;
 }
 
 export function newId(): string {

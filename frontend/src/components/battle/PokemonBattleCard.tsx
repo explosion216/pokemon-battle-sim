@@ -1,5 +1,6 @@
 // AI-GENERATED: This file was developed with AI assistance (Codex and DeepSeek). See README.md "AI Acknowledgement" and AI_USAGE.md for details.
-import { titleCase } from "../../utils/format";
+import { useTranslation } from "react-i18next";
+import { titleCase, typeName } from "../../utils/format";
 import { getPokemonImage } from "../../utils/pokemonAssets";
 import { StatusChips } from "../StatusChips";
 import type { TeamMemberInfo } from "../../types";
@@ -13,6 +14,7 @@ export function PokemonBattleCard({
   member: TeamMemberInfo;
   side: "player" | "opponent";
 }) {
+  const { t } = useTranslation();
   const isOpponent = side === "opponent";
   // Battle cards use the local full artwork, keyed by species name.
   const src = getPokemonImage(member.name, "full");
@@ -32,7 +34,7 @@ export function PokemonBattleCard({
           {titleCase(member.name)} · Lv.{member.level}
         </div>
         <div className="meta">
-          属性：{member.types.map(titleCase).join(" / ")} · 特性：
+          {t("common.types")}：{member.types.map(typeName).join(" / ")} · {t("common.ability")}：
           {titleCase(member.ability)}
         </div>
         <HealthBar current={member.current_hp} max={member.max_hp} />

@@ -1,8 +1,11 @@
 // AI-GENERATED: This file was developed with AI assistance (Codex and DeepSeek). See README.md "AI Acknowledgement" and AI_USAGE.md for details.
-import { STAT_STAGE_LABELS } from "../../utils/format";
+import { useTranslation } from "react-i18next";
+import { STAT_STAGE_KEYS, statName } from "../../utils/format";
 
 export function StatStages({ stages }: { stages: Record<string, number> }) {
-  const chips = STAT_STAGE_LABELS.map(([key, label]) => {
+  const { t } = useTranslation();
+  void t; // subscribe to language changes (labels resolve via statName below)
+  const chips = STAT_STAGE_KEYS.map((key) => {
     const stage = Number(stages?.[key] ?? 0);
     let color: string;
     let text: string;
@@ -16,14 +19,14 @@ export function StatStages({ stages }: { stages: Record<string, number> }) {
       color = "#64748b";
       text = "±0";
     }
-    return { label, text, color };
+    return { key, label: statName(key), text, color };
   });
 
   return (
     <div className="stat-stages">
       {chips.map((c) => (
         <span
-          key={c.label}
+          key={c.key}
           className="stat-chip"
           style={{
             background: c.color + "1f",

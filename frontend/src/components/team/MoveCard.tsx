@@ -1,14 +1,9 @@
 // AI-GENERATED: This file was developed with AI assistance (Codex and DeepSeek). See README.md "AI Acknowledgement" and AI_USAGE.md for details.
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 import type { MoveProfile } from "../../types";
-import { titleCase, typeColor } from "../../utils/format";
+import { titleCase, typeColor, moveClassName } from "../../utils/format";
 import { MoveTooltip } from "../MoveTooltip";
-
-const CLASS_LABELS: Record<string, string> = {
-  physical: "物理",
-  special: "特殊",
-  status: "变化",
-};
 
 export function MoveCard({
   move,
@@ -21,6 +16,7 @@ export function MoveCard({
   reason?: string;
   onToggle: () => void;
 }) {
+  const { t } = useTranslation();
   const [tip, setTip] = useState<{ x: number; y: number } | null>(null);
 
   return (
@@ -46,8 +42,8 @@ export function MoveCard({
           </span>
         </span>
         <span className="muted" style={{ display: "block", fontSize: "0.72rem" }}>
-          {CLASS_LABELS[move.damage_class] ?? move.damage_class} · 威力 {move.power || "—"} ·{" "}
-          命中 {move.accuracy}% · PP {move.pp}
+          {moveClassName(move.damage_class)} · {t("move.power")} {move.power || "—"} ·{" "}
+          {t("move.accuracy")} {move.accuracy}% · {t("move.pp")} {move.pp}
           {reason ? ` · ${reason}` : ""}
         </span>
       </button>

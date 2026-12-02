@@ -26,6 +26,7 @@ import random
 from typing import Dict, List, Optional
 
 from src.damage import SUPPORTED_POWERLESS_DAMAGE_MOVES
+from src.i18n import normalize_lang, reason as reason_text
 from src.models import Move
 
 # The five persistent ailments the recommendation logic rewards (matches the
@@ -58,8 +59,10 @@ def recommend_moves(
     moves_catalog: Dict[str, Move],
     style: str,
     count: int = 6,
+    lang: str = "en",
 ) -> List[dict]:
     """Rank a species' learnable moves for a build style (migrated from Streamlit)."""
+    lang = normalize_lang(lang)
     types = set(profile.get("types", []))
     candidates: List[tuple] = []
     all_candidates: List[tuple] = []
@@ -81,32 +84,32 @@ def recommend_moves(
 
         if move.move_type in types:
             value += 18
-            reasons.append("与属性一致（STAB）")
+            reasons.append(reason_text(lang, "stab"))
         if move.ailment in SUPPORTED_AILMENTS:
             value += 18
-            reasons.append("可施加异常状态")
+            reasons.append(reason_text(lang, "status"))
         if move.stat_changes:
             value += 14
-            reasons.append("附带能力变化")
+            reasons.append(reason_text(lang, "stat_change"))
 
         if style == "物理强攻":
             value += 28 if move.damage_class == "physical" else -18 if damaging else 0
             if move.damage_class == "physical":
-                reasons.append("物理攻击招式")
+                reasons.append(reason_text(lang, "physical"))
         elif style == "特殊强攻":
             value += 28 if move.damage_class == "special" else -18 if damaging else 0
             if move.damage_class == "special":
-                reasons.append("特殊攻击招式")
+                reasons.append(reason_text(lang, "special"))
         elif style == "高速压制":
             value += 18 if damaging else 0
             if damaging:
-                reasons.append("直接输出")
+                reasons.append(reason_text(lang, "direct_output"))
         elif style == "耐久防守":
             value += 16 if move.damage_class == "status" else 0
             value += 12 if move.ailment in SUPPORTED_AILMENTS or move.stat_changes else 0
             value += 8 if damaging else 0
             if move.damage_class == "status":
-                reasons.append("辅助/防守")
+                reasons.append(reason_text(lang, "support"))
         elif style == "异常控制":
             value += 24 if move.ailment in SUPPORTED_AILMENTS else 0
             value += 16 if move.stat_changes else 0
@@ -115,9 +118,9 @@ def recommend_moves(
             value += 8 if damaging else 0
 
         if damaging and not reasons:
-            reasons.append("直接伤害输出")
+            reasons.append(reason_text(lang, "direct_damage"))
         if not reasons:
-            reasons.append("均衡补充")
+            reasons.append(reason_text(lang, "balanced"))
         return value, reasons
 
     ranked = sorted(candidates, key=lambda item: (-score_and_reason(item[1])[0], item[0]))

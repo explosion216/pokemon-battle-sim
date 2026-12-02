@@ -60,6 +60,7 @@ The project grew in stages, from a single-player prototype into a containerised 
 | **containerised deployment** | A one-command `docker-compose.yml` running six services (Postgres, Redis, PokéAPI, FastAPI, nginx-served React, and the legacy Streamlit UI), needing only Docker on the host. |
 | **public sharing & performance** | Cloudflare Tunnel for no-domain public URLs, nginx immutable caching, frontend image preloading, and WebP conversion that cut the sprite payload from ~20.9 MB to ~3.1 MB. |
 | **single-image distribution** | A monolithic Docker image (`deploy/monolith/`) bundling every service with the game data baked in, distributed as a single `.tar` archive for a one-command deployment on a teacher's machine (see [`DEPLOYMENT.md`](./DEPLOYMENT.md)). |
+| **i18n (bilingual UI)** | Chinese/English UI switching (default English) via a top-right language toggle. The React frontend localizes labels, types, statuses, stats, weather and terrain with `react-i18next`, and the backend threads a `lang` parameter through the session layer to localize battle meta-text and move-recommendation reasons. Pokémon / move / ability data names deliberately stay in English. |
 
 Two principles held across every stage: the PokéAPI remains the single source of truth (the UI never re-implements game rules), and the battle engine stays separate from presentation so any client can reuse it.
 
@@ -97,6 +98,11 @@ Two principles held across every stage: the PokéAPI remains the single source o
 - **Battle presentation**
   - Battle log with turn summaries and healing/drain feedback
   - End screen with winner and a replay option
+- **Internationalization (i18n)**
+  - Chinese/English UI switching via a top-right language toggle, defaulting to English
+  - Frontend labels, type names, statuses, stats, weather, terrain and move classes localized with `react-i18next`
+  - Backend battle meta-text (faint / switch-in / turn end / battle end) and move-recommendation reasons localized through a `lang` parameter threaded into the session layer
+  - Pokémon / move / ability data names stay in English (PokéAPI data names are not translated)
 - **v2 bonus**
   - PP tracking and depletion, with auto-Struggle when all moves hit 0 PP
   - Ability interactions (Levitate ground immunity; Blaze/Torrent/Overgrow/Swarm low-HP boost)
@@ -136,6 +142,7 @@ pokemon-battle-sim/
 │   ├── rng.py                 # Scoped, thread-safe RNG injection
 │   ├── state.py               # Streamlit session-state init/reset
 │   ├── utils.py               # Utility helpers
+│   ├── i18n.py                # Battle-text localization (en/zh) + language normalization
 │   ├── session/               # Streamlit-free battle lifecycle layer
 │   │   ├── battle_session.py  # BattleSession (HP, log, events, knockouts, switches)
 │   │   ├── ai.py              # Opponent move selection
@@ -160,7 +167,7 @@ pokemon-battle-sim/
 │   ├── scripts/               # Standalone diagnostics (API / sprite checks, downloads)
 │   └── assets/                # Locally cached Pokémon sprites (git-ignored)
 ├── frontend/                  # React + TypeScript single-page app
-│   ├── src/                   # pages / components / hooks / store / utils / api
+│   ├── src/                   # pages / components / hooks / store / utils / api / i18n
 │   ├── scripts/               # asset copy + verification scripts (.mjs)
 │   └── vite.config.ts         # Vite dev-server config (proxies /api → FastAPI)
 ├── tests/                     # Automated test suite (see below)
@@ -194,12 +201,14 @@ pokemon-battle-sim/
 | `src/battle.py` | Yichen Wu | Core turn resolution and battle flow |
 | `src/battle_events.py` | Yichen Wu | Battle-event recorder (normal-speed playback) |
 | `src/party.py` / `src/rng.py` / `src/state.py` | Yichen Wu | Party/HP model, scoped RNG, Streamlit session state |
+| `src/i18n.py` | Yichen Wu | Battle-text localization (`t`/`reason`/`normalize_lang`), en + zh dictionaries |
 | `src/session/*.py` | Yichen Wu | Streamlit-free battle lifecycle (`BattleSession`, opponent AI, factory, switch) |
 | `src/server/*.py` | Yichen Wu | FastAPI app, Pydantic schemas, DTOs, session manager, planning service |
 | `src/server/routes/*.py` | Yichen Wu | Battle and Pokédex HTTP routes |
 | `src/ui/*.py` | Yichen Wu | Streamlit UI (cache, components, layout, presentation, sprites, sortable, screens) |
 | `src/scripts/*.py` | Yichen Wu | Standalone diagnostics (API audit, sprite checks, downloads) |
 | `frontend/src/*` | Yichen Wu | React app (pages, components, hooks, store, utils, API client) |
+| `frontend/src/i18n/*` | Yichen Wu | i18n init + en/zh dictionaries + language toggle (`react-i18next`) |
 | `frontend/vite.config.ts` | Yichen Wu | Vite dev-server config (proxies `/api` → FastAPI) |
 | `frontend/scripts/*.mjs` | Yichen Wu | Asset copy + verification scripts |
 | `tests/*.py` | Yichen Wu | Automated test suite (mechanics, per-category, correctness, API) |
