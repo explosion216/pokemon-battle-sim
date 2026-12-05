@@ -65,6 +65,9 @@ The project grew in stages, from a single-player prototype into a containerised 
 | **theming** | Four selectable themes (naval / classic / light / ocean / meadow) applied via CSS custom properties with `data-theme`, persisted to `localStorage`, with the "naval" deep-sea palette as the default. |
 | **unified UI redesign** | A full re-skin and layout rework of all three pages (landing, team builder, battle) to a unified "deep naval + glassmorphism + gold accent" design language — a v3 landing hero with a live battle preview and metrics strip, a two-column team builder with a sticky analysis panel, and an "arena pro" battle screen with fighter HUDs, command grid and a live battle feed — while keeping every feature (drag-to-build, Pokédex, bilingual UI, Transform effect) intact. |
 | **Transform (Ditto) support** | Ditto's `Transform` copies the target's form for the rest of the battle (name stays "Ditto", sprite stays the copied species via a `species` vs `name` split on the backend DTO), with a morph-flash effect and a "↯ Transformed → target" badge. |
+| **full theme coverage** | Every component's surfaces, gradients and gold accents were lifted from hardcoded hex values into theme tokens (`--panel-grad` / `--card-grad` / `--arena-grad` / `--hero-grad` / `--hud-grad` / `--surface*` / `--gold*`), so switching the theme now recolours the *entire* UI — landing hero, team cards, battle arena, HUDs, analysis panel and the build editor — not just the base background. |
+| **build editor redesign** | The Pokémon build modal was rebuilt as a large two-column editor in the naval design language: a left profile sidebar (circular artwork, name, type pills, computed weakness icons, ability / nature / move-set summary, removable selected-move list) and a right editor with **Build** / **Stats** tabs, a full-width species picker while choosing, and a fixed footer with save/cancel. All values are theme-variable driven so it recolours with the four themes. |
+| **battle feed & log UX** | The live battle feed sits in a fixed-height (300px) sidebar that scrolls when events overflow; the full battle log is a collapsible panel at the page bottom with its own fixed-height scroll area. The recent-activity feed and the full log swapped places so live events stay beside the arena while the complete history expands at the bottom. |
 
 Two principles held across every stage: the PokéAPI remains the single source of truth (the UI never re-implements game rules), and the battle engine stays separate from presentation so any client can reuse it.
 
@@ -114,10 +117,19 @@ Two principles held across every stage: the PokéAPI remains the single source o
 - **Theming**
   - Four selectable themes (naval / classic / light / ocean / meadow) with `data-theme` + CSS custom properties, persisted to `localStorage`
   - The "naval" deep-sea + gold palette is the default
+  - Every surface, gradient and accent is a theme token, so switching themes recolours the **entire** UI (landing hero, team cards, battle arena, HUDs, analysis panel, build editor) — not just the page background
 - **Unified UI redesign**
   - v3 landing hero with a live battle preview (Pokémon stand-ins, VS badge) and a real-data metrics strip (Pokémon count / move count / sprite count)
   - Two-column team builder: drag-to-reorder team cards and a build pool on the left, a sticky coverage-analysis panel on the right
   - "Arena pro" battle screen: fighter HUD health cards, stage sprites, command grid (Fight / Bag / Pokémon / Run), a live recent-activity feed, and a collapsible full battle log
+- **Build editor**
+  - Large two-column modal: profile sidebar (circular artwork, name, type pills, computed weakness icons, ability/nature/summary, removable selected-move list) plus an editor with **Build** (guided styles + move recommendations, or manual browse/search/filter) and **Stats** (nickname, ability, nature, IV randomisation, custom stats, live stat preview) tabs
+  - A full-width species picker (search / type / sort) while choosing, and a fixed footer with save / cancel
+  - Fully theme-variable driven, so it follows the four themes
+- **Battle feed & log**
+  - Live recent-activity feed in a fixed-height (300px) sidebar that scrolls on overflow
+  - Collapsible full battle log at the page bottom with its own fixed-height scroll area
+  - The live feed and the full log are positioned so events stay visible beside the arena while the complete history expands below
 - **Transform (Ditto) support**
   - Ditto's `Transform` copies the target's form for the rest of the battle; the name stays "Ditto" while the sprite renders the copied species (a `species` vs `name` split keeps the identity separate from the form)
   - A morph-flash effect plays on transform, with a "↯ Transformed → target" badge next to the name

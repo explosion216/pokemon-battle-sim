@@ -61,7 +61,7 @@ export function TeamPokemonCard({
         </div>
       )}
 
-      <div className="mon-top">
+      <div className="mon-head">
         <span className="mon-name">{displayName}</span>
         <span className="level">Lv.{pokemon.level}</span>
       </div>

@@ -15,8 +15,7 @@ import {
 import { getPokemonImage } from "../../utils/pokemonAssets";
 import { MoveCard } from "./MoveCard";
 
-// Build strategies. ``value`` is the stable business key sent to the backend
-// (Chinese style keys are unchanged); ``labelKey``/``descKey`` are display-only.
+// Build strategies. ``value`` is the stable business key sent to the backend.
 const BUILD_STYLES: { value: string; icon: string; labelKey: string; descKey: string }[] = [
   { value: "均衡型", icon: "⚖️", labelKey: "builder.style.balanced", descKey: "builder.style.balancedDesc" },
   { value: "物理强攻", icon: "⚔️", labelKey: "builder.style.physical", descKey: "builder.style.physicalDesc" },
@@ -35,7 +34,6 @@ const NATURE_OPTIONS: { value: string; labelKey: string }[] = [
   { value: "custom", labelKey: "builder.nature.custom" },
 ];
 
-// PokéAPI stat keys (order mirrors the screenshot). Display labels via statName().
 const STAT_FIELDS = [
   "hp",
   "special-attack",
@@ -56,13 +54,13 @@ export function PokemonBuilder({
 }: {
   catalog: PokedexCatalog;
   initial?: BuiltPokemon | null;
-  // Pre-selected species (Pokédex "去构筑" quick action).
   initialSpecies?: string | null;
   onBuilt: (pokemon: BuiltPokemon) => void;
   onCancel: () => void;
 }) {
   const { t } = useTranslation();
   const [species, setSpecies] = useState<string | null>(initial?.name ?? initialSpecies ?? null);
+  const [tab, setTab] = useState<"build" | "stats">("build");
   const [mode, setMode] = useState<"guided" | "manual">("guided");
   const [style, setStyle] = useState("均衡型");
   const [recommended, setRecommended] = useState<RecommendedMove[]>([]);
@@ -84,12 +82,10 @@ export function PokemonBuilder({
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
-  // Advanced-manual move browser filters.
   const [moveSearch, setMoveSearch] = useState("");
   const [moveTypeFilter, setMoveTypeFilter] = useState<string | null>(null);
   const [moveClassFilter, setMoveClassFilter] = useState<string | null>(null);
 
-  // Species picker filters (shared logic with the Pokédex list).
   const [speciesSearch, setSpeciesSearch] = useState("");
   const [speciesTypeFilter, setSpeciesTypeFilter] = useState<string | null>(null);
   const [speciesSort, setSpeciesSort] = useState<SortOrder>("asc");
@@ -101,15 +97,26 @@ export function PokemonBuilder({
     [profile]
   );
 
-  // Monotonic id so a stale recommendation response (from a previous species)
-  // never overwrites the current selection.
+  // Weaknesses: attacking types that hit this species for 2× or more.
+  const weaknesses = useMemo(() => {
+    if (!profile) return [];
+    const out: string[] = [];
+    for (const atk of ALL_TYPES) {
+      let mult = 1;
+      for (const defType of profile.types) {
+        mult *= catalog.type_chart[atk]?.[defType] ?? 1;
+      }
+      if (mult > 1) out.push(atk);
+    }
+    return out;
+  }, [profile, catalog.type_chart]);
+
   const requestSeqRef = useRef(0);
 
   const fetchRecommendation = async (sp: string, st: string, autoSelect: boolean) => {
     const seq = ++requestSeqRef.current;
     try {
       const res = await api.recommendMoves(sp, st);
-      // Ignore a stale response (e.g. the previous species' slow request).
       if (seq !== requestSeqRef.current) return;
       setRecommended(res.moves);
       if (autoSelect) {
@@ -125,10 +132,6 @@ export function PokemonBuilder({
     }
   };
 
-  // On mount: pre-select the species and load its default guided recommendation.
-  // New builds auto-select the recommended moves; editing an existing Pokémon
-  // only loads the recommendation for display and never overwrites the user's
-  // restored moves.
   useEffect(() => {
     if (!species) return;
     const p = catalog.pokemon[species];
@@ -274,14 +277,6 @@ export function PokemonBuilder({
     }
   };
 
-  const moveLookup = (name: string): RecommendedMove | undefined => {
-    const rec = recommended.find((m) => m.name === name);
-    if (rec) return rec;
-    const mv = catalog.moves[name];
-    return mv ? ({ ...mv, reason: "" } as RecommendedMove) : undefined;
-  };
-
-  // Learnable move list for advanced-manual mode, with search/filter applied.
   const learnableNames = useMemo(() => profile?.move_names ?? [], [profile]);
   const filteredLearnable = useMemo(() => {
     const q = moveSearch.trim().toLowerCase();
@@ -295,7 +290,6 @@ export function PokemonBuilder({
     });
   }, [learnableNames, catalog.moves, moveSearch, moveTypeFilter, moveClassFilter]);
 
-  // Species picker list, filtered + sorted by the shared Pokédex logic.
   const filteredSpecies = useMemo(
     () => filterAndSortSpecies(catalog, speciesSearch, speciesTypeFilter, speciesSort),
     [catalog, speciesSearch, speciesTypeFilter, speciesSort]
@@ -303,300 +297,376 @@ export function PokemonBuilder({
 
   return (
     <div className="modal-backdrop" onClick={onCancel}>
-      <div className="modal" style={{ maxWidth: 880 }} onClick={(e) => e.stopPropagation()}>
-        <div className="topbar">
-          <h3>{initial ? t("builder.editTitle") : t("builder.newTitle")}</h3>
-          <button onClick={onCancel}>{t("common.cancel")}</button>
-        </div>
-
-        {!species ? (
-          <>
-            <div className="muted" style={{ marginBottom: 8 }}>
-              {t("builder.pickSpecies", { count: catalog.names.length })}
-            </div>
-            <div className="filter-bar">
-              <input
-                placeholder={t("builder.searchSpecies")}
-                value={speciesSearch}
-                onChange={(e) => setSpeciesSearch(e.target.value)}
+      <div className={`builder-modal${species ? "" : " picking"}`} onClick={(e) => e.stopPropagation()}>
+        {/* ---- left: profile sidebar (hidden while picking a species) ---- */}
+        {species && (
+          <aside className="builder-profile">
+            <div className="builder-portrait-wrap">
+              <img
+                className="builder-portrait"
+                src={getPokemonImage(species, "full")}
+                alt={species}
+                onError={(e) => ((e.target as HTMLImageElement).style.visibility = "hidden")}
               />
-              <select
-                value={speciesTypeFilter ?? ""}
-                onChange={(e) => setSpeciesTypeFilter(e.target.value || null)}
-              >
-                <option value="">{t("builder.allTypes")}</option>
-                {ALL_TYPES.map((tp) => (
-                  <option key={tp} value={tp}>{typeName(tp)}</option>
-                ))}
-              </select>
-              <select
-                value={speciesSort}
-                onChange={(e) => setSpeciesSort(e.target.value as SortOrder)}
-              >
-                <option value="asc">{t("builder.asc")}</option>
-                <option value="desc">{t("builder.desc")}</option>
-              </select>
-              <div className="muted" style={{ alignSelf: "center" }}>
-                {t("builder.count", { filtered: filteredSpecies.length, total: catalog.names.length })}
-              </div>
             </div>
-            <div className="species-grid" style={{ maxHeight: 380, overflowY: "auto" }}>
-              {filteredSpecies.map((name) => (
-                <div key={name} className="species-cell" onClick={() => pickSpecies(name)}>
-                  <div className="dex">#{String(catalog.pokemon[name]?.id).padStart(3, "0")}</div>
-                  <img
-                    src={getPokemonImage(name, "thumb")}
-                    alt={name}
-                    onError={(e) => ((e.target as HTMLImageElement).style.visibility = "hidden")}
-                  />
-                  <div className="name">{titleCase(name)}</div>
-                </div>
+            <h1 className="builder-pokemon-name">{titleCase(species)}</h1>
+            <div className="builder-types">
+              {profile?.types.map((tp) => (
+                <span key={tp} className={`nav-type ${tp}`}>{typeName(tp)}</span>
               ))}
             </div>
-            {!filteredSpecies.length && (
-              <div className="empty-state" style={{ marginTop: 10 }}>
-                {t("builder.noMatchSpecies")}
-                <button
-                  onClick={() => {
-                    setSpeciesSearch("");
-                    setSpeciesTypeFilter(null);
-                  }}
-                  style={{ marginLeft: 8 }}
-                >
-                  {t("builder.clearFilter")}
-                </button>
+
+            {weaknesses.length > 0 && (
+              <div className="builder-weakness">
+                <span>{t("pokedex.weakTo")}</span>
+                <div className="builder-weak-icons">
+                  {weaknesses.slice(0, 6).map((tp) => (
+                    <span key={tp} className={`builder-weak-icon nav-type ${tp}`}>
+                      {tp[0].toUpperCase()}
+                    </span>
+                  ))}
+                </div>
               </div>
             )}
-          </>
-        ) : (
-          <div className="two-col">
-            {/* Move build */}
-            <div>
-              <h4>{t("builder.moveBuild")}</h4>
-              <div className="seg" style={{ marginBottom: 8 }}>
-                <button className={mode === "guided" ? "active" : ""} onClick={() => changeMode("guided")}>
-                  {t("builder.guided")}
-                </button>
-                <button className={mode === "manual" ? "active" : ""} onClick={() => changeMode("manual")}>
-                  {t("builder.manual")}
-                </button>
-              </div>
 
-              {mode === "guided" ? (
-                <>
-                  <div className="strategy-grid">
-                    {BUILD_STYLES.map((s) => (
-                      <button
-                        key={s.value}
-                        className={style === s.value ? "primary" : ""}
-                        onClick={() => changeStyle(s.value)}
-                      >
-                        <span>{s.icon} {t(s.labelKey)}</span>
-                        <span className="desc">{t(s.descKey)}</span>
-                      </button>
+            <div className="builder-summary">
+              <div className="builder-summary-line">
+                <span className="key">{t("common.ability")}</span>
+                <span className="val">{titleCase(ability) || "—"}</span>
+              </div>
+              <div className="builder-summary-line">
+                <span className="key">{t("common.nature")}</span>
+                <span className="val">{t(NATURE_OPTIONS.find((n) => n.value === nature)?.labelKey ?? "builder.nature.neutral")}</span>
+              </div>
+              <div className="builder-summary-line">
+                <span className="key">{t("common.moves")}</span>
+                <span className="val">{selectedMoves.length}/4</span>
+              </div>
+            </div>
+
+            <div className="builder-selected-moves">
+              {selectedMoves.map((name) => (
+                <div key={name} className="builder-selected-move">
+                  <span className="move-label">{titleCase(name)}</span>
+                  <button className="remove" onClick={() => toggleMove(name)} aria-label={t("team.remove")}>×</button>
+                </div>
+              ))}
+              {!selectedMoves.length && (
+                <div className="muted" style={{ fontSize: "0.72rem" }}>{t("builder.noneSelected")}</div>
+              )}
+            </div>
+          </aside>
+        )}
+
+        {/* ---- right: main editor ---- */}
+        <main className="builder-main">
+          <button className="builder-close" onClick={onCancel} aria-label={t("common.cancel")}>×</button>
+
+          {species && (
+            <header className="builder-main-header">
+              <nav className="builder-tabs" aria-label="Editor sections">
+                <button
+                  className={`builder-tab${tab === "build" ? " active" : ""}`}
+                  onClick={() => setTab("build")}
+                >
+                  {t("builder.buildTab")}
+                </button>
+                <button
+                  className={`builder-tab${tab === "stats" ? " active" : ""}`}
+                  onClick={() => setTab("stats")}
+                >
+                  {t("builder.statsTab")}
+                </button>
+              </nav>
+            </header>
+          )}
+
+          <div className="builder-content">
+            {!species ? (
+              <>
+                <div className="muted" style={{ marginBottom: 8, paddingRight: 40 }}>
+                  {t("builder.pickSpecies", { count: catalog.names.length })}
+                </div>
+                <div className="filter-bar">
+                  <input
+                    placeholder={t("builder.searchSpecies")}
+                    value={speciesSearch}
+                    onChange={(e) => setSpeciesSearch(e.target.value)}
+                  />
+                  <select
+                    value={speciesTypeFilter ?? ""}
+                    onChange={(e) => setSpeciesTypeFilter(e.target.value || null)}
+                  >
+                    <option value="">{t("builder.allTypes")}</option>
+                    {ALL_TYPES.map((tp) => (
+                      <option key={tp} value={tp}>{typeName(tp)}</option>
                     ))}
+                  </select>
+                  <select
+                    value={speciesSort}
+                    onChange={(e) => setSpeciesSort(e.target.value as SortOrder)}
+                  >
+                    <option value="asc">{t("builder.asc")}</option>
+                    <option value="desc">{t("builder.desc")}</option>
+                  </select>
+                  <div className="muted" style={{ alignSelf: "center" }}>
+                    {t("builder.count", { filtered: filteredSpecies.length, total: catalog.names.length })}
                   </div>
-                  <div className="muted" style={{ margin: "8px 0 6px" }}>
-                    {t("builder.recommendedMoves")}
-                  </div>
-                  {recommended.map((m) => (
-                    <div key={m.name} style={{ marginBottom: 6 }}>
-                      <MoveCard
-                        move={m}
-                        selected={selectedMoves.includes(m.name)}
-                        reason={m.reason}
-                        onToggle={() => toggleMove(m.name)}
+                </div>
+                <div className="species-grid">
+                  {filteredSpecies.map((name) => (
+                    <div key={name} className="species-cell" onClick={() => pickSpecies(name)}>
+                      <div className="dex">#{String(catalog.pokemon[name]?.id).padStart(3, "0")}</div>
+                      <img
+                        src={getPokemonImage(name, "thumb")}
+                        alt={name}
+                        onError={(e) => ((e.target as HTMLImageElement).style.visibility = "hidden")}
                       />
+                      <div className="name">{titleCase(name)}</div>
                     </div>
                   ))}
-                  {!recommended.length && <div className="muted">{t("builder.fetchingRec")}</div>}
-                </>
-              ) : (
-                <>
-                  <div className="muted" style={{ marginBottom: 6 }}>
-                    {t("builder.learnable", { total: learnableNames.length, count: filteredLearnable.length })}
-                  </div>
-                  <div className="filter-bar" style={{ marginBottom: 8 }}>
-                    <input
-                      placeholder={t("builder.searchMoves")}
-                      value={moveSearch}
-                      onChange={(e) => setMoveSearch(e.target.value)}
-                      style={{ flex: 1, minWidth: 120 }}
-                    />
-                    <select
-                      value={moveTypeFilter ?? ""}
-                      onChange={(e) => setMoveTypeFilter(e.target.value || null)}
+                </div>
+                {!filteredSpecies.length && (
+                  <div className="empty-state" style={{ marginTop: 10 }}>
+                    {t("builder.noMatchSpecies")}
+                    <button
+                      onClick={() => {
+                        setSpeciesSearch("");
+                        setSpeciesTypeFilter(null);
+                      }}
+                      style={{ marginLeft: 8 }}
                     >
-                      <option value="">{t("builder.allTypes")}</option>
-                      {ALL_TYPES.map((tp) => (
-                        <option key={tp} value={tp}>{typeName(tp)}</option>
+                      {t("builder.clearFilter")}
+                    </button>
+                  </div>
+                )}
+              </>
+            ) : tab === "build" ? (
+              <>
+                <div className="builder-section-label">
+                  <span className="sparkle">✧</span> {t("builder.moveBuild")}
+                </div>
+
+                <div className="seg" style={{ marginBottom: 10 }}>
+                  <button className={mode === "guided" ? "active" : ""} onClick={() => changeMode("guided")}>
+                    {t("builder.guided")}
+                  </button>
+                  <button className={mode === "manual" ? "active" : ""} onClick={() => changeMode("manual")}>
+                    {t("builder.manual")}
+                  </button>
+                </div>
+
+                {mode === "guided" ? (
+                  <>
+                    <div className="builder-style-grid">
+                      {BUILD_STYLES.map((s) => (
+                        <button
+                          key={s.value}
+                          className={`builder-style-card${style === s.value ? " active" : ""}`}
+                          onClick={() => changeStyle(s.value)}
+                        >
+                          <span className="style-icon">{s.icon}</span>
+                          <span className="style-label">{t(s.labelKey)}</span>
+                          <span className="style-desc">{t(s.descKey)}</span>
+                        </button>
+                      ))}
+                    </div>
+                    <div className="muted" style={{ margin: "10px 0 6px" }}>
+                      {t("builder.recommendedMoves")}
+                    </div>
+                    {recommended.map((m) => (
+                      <div key={m.name} style={{ marginBottom: 6 }}>
+                        <MoveCard
+                          move={m}
+                          selected={selectedMoves.includes(m.name)}
+                          reason={m.reason}
+                          onToggle={() => toggleMove(m.name)}
+                        />
+                      </div>
+                    ))}
+                    {!recommended.length && <div className="muted">{t("builder.fetchingRec")}</div>}
+                  </>
+                ) : (
+                  <>
+                    <div className="muted" style={{ marginBottom: 6 }}>
+                      {t("builder.learnable", { total: learnableNames.length, count: filteredLearnable.length })}
+                    </div>
+                    <div className="filter-bar" style={{ marginBottom: 8 }}>
+                      <input
+                        placeholder={t("builder.searchMoves")}
+                        value={moveSearch}
+                        onChange={(e) => setMoveSearch(e.target.value)}
+                        style={{ flex: 1, minWidth: 120 }}
+                      />
+                      <select
+                        value={moveTypeFilter ?? ""}
+                        onChange={(e) => setMoveTypeFilter(e.target.value || null)}
+                      >
+                        <option value="">{t("builder.allTypes")}</option>
+                        {ALL_TYPES.map((tp) => (
+                          <option key={tp} value={tp}>{typeName(tp)}</option>
+                        ))}
+                      </select>
+                      <select
+                        value={moveClassFilter ?? ""}
+                        onChange={(e) => setMoveClassFilter(e.target.value || null)}
+                      >
+                        <option value="">{t("builder.allClasses")}</option>
+                        {CLASS_OPTIONS.map((c) => (
+                          <option key={c} value={c}>{moveClassName(c)}</option>
+                        ))}
+                      </select>
+                    </div>
+                    <div>
+                      {filteredLearnable.map((name) => {
+                        const mv = catalog.moves[name];
+                        if (!mv) return null;
+                        return (
+                          <div key={name} style={{ marginBottom: 6 }}>
+                            <MoveCard
+                              move={mv}
+                              selected={selectedMoves.includes(name)}
+                              onToggle={() => toggleMove(name)}
+                            />
+                          </div>
+                        );
+                      })}
+                      {!filteredLearnable.length && (
+                        <div className="muted">{t("builder.noMatchMove")}</div>
+                      )}
+                    </div>
+                  </>
+                )}
+              </>
+            ) : (
+              <>
+                <div className="builder-section-label">
+                  <span className="sparkle">✧</span> {t("builder.individual")}
+                  <button className="nav-btn nav-btn-secondary" style={{ marginLeft: "auto", padding: "6px 12px" }} onClick={refreshIndividual}>
+                    {t("builder.refresh")}
+                  </button>
+                </div>
+
+                <label className="muted" style={{ display: "block", marginBottom: 10 }}>
+                  {t("builder.nicknameLabel")}
+                  <input
+                    value={nickname}
+                    placeholder={t("builder.nicknamePlaceholder")}
+                    onChange={(e) => setNickname(e.target.value)}
+                    style={{ width: "100%", marginTop: 4 }}
+                  />
+                </label>
+
+                <div className="two-col" style={{ marginBottom: 8 }}>
+                  <label className="muted" style={{ display: "block" }}>
+                    {t("builder.abilityLabel")}
+                    <select value={ability} onChange={(e) => setAbility(e.target.value)} style={{ width: "100%", marginTop: 4 }}>
+                      {profile?.abilities.map((a) => (
+                        <option key={a} value={a}>
+                          {titleCase(a)}
+                          {hidden.has(a) ? ` (${t("common.hiddenAbility")})` : ""}
+                        </option>
                       ))}
                     </select>
-                    <select
-                      value={moveClassFilter ?? ""}
-                      onChange={(e) => setMoveClassFilter(e.target.value || null)}
-                    >
-                      <option value="">{t("builder.allClasses")}</option>
-                      {CLASS_OPTIONS.map((c) => (
-                        <option key={c} value={c}>{moveClassName(c)}</option>
+                  </label>
+                  <label className="muted" style={{ display: "block" }}>
+                    {t("builder.natureLabel")}
+                    <select value={nature} onChange={(e) => setNature(e.target.value)} style={{ width: "100%", marginTop: 4 }}>
+                      {NATURE_OPTIONS.map((n) => (
+                        <option key={n.value} value={n.value}>{t(n.labelKey)}</option>
                       ))}
                     </select>
-                  </div>
-                  <div style={{ maxHeight: 300, overflowY: "auto" }}>
-                    {filteredLearnable.map((name) => {
-                      const mv = catalog.moves[name];
-                      if (!mv) return null;
+                  </label>
+                </div>
+
+                {nature === "custom" ? (
+                  <div className="card" style={{ marginTop: 10, padding: "10px 14px" }}>
+                    <div className="muted" style={{ marginBottom: 6 }}>
+                      {t("builder.customStats", { budget })}
+                    </div>
+                    {STAT_FIELDS.map((key) => {
+                      const base = profile?.stats[key] ?? 0;
+                      const val = customStats[key] ?? base;
                       return (
-                        <div key={name} style={{ marginBottom: 6 }}>
-                          <MoveCard
-                            move={mv}
-                            selected={selectedMoves.includes(name)}
-                            onToggle={() => toggleMove(name)}
+                        <div key={key} className="stat-bar">
+                          <span className="label">{statName(key)}</span>
+                          <input
+                            type="number"
+                            min={1}
+                            max={255}
+                            value={val}
+                            onChange={(e) => setCustomStat(key, Number(e.target.value))}
+                            style={{ width: 90 }}
                           />
+                          <span className="muted" style={{ fontSize: "0.7rem" }}>{t("builder.base", { base })}</span>
                         </div>
                       );
                     })}
-                    {!filteredLearnable.length && (
-                      <div className="muted">{t("builder.noMatchMove")}</div>
-                    )}
+                    <div className="muted" style={{ marginTop: 4 }}>
+                      {t("builder.statTotal", { total: customTotal, budget })}
+                    </div>
                   </div>
-                </>
-              )}
+                ) : (
+                  <label className="muted" style={{ display: "block", marginTop: 10 }}>
+                    <input
+                      type="checkbox"
+                      checked={randomizeIvs}
+                      onChange={(e) => setRandomizeIvs(e.target.checked)}
+                      style={{ marginRight: 6 }}
+                    />
+                    {t("builder.randomize")}
+                  </label>
+                )}
 
-              <div className="muted" style={{ marginTop: 10 }}>
-                {t("builder.moveSet", {
-                  count: selectedMoves.length,
-                  list: selectedMoves.map((m) => titleCase(m)).join("、") || t("builder.noneSelected"),
-                })}
-              </div>
-            </div>
-
-            {/* Individual config */}
-            <div>
-              <div className="spread">
-                <h4>{t("builder.individual")}</h4>
-                <button onClick={refreshIndividual}>{t("builder.refresh")}</button>
-              </div>
-
-              <div className="row" style={{ margin: "6px 0 12px" }}>
-                <img
-                  src={getPokemonImage(species, "full")}
-                  alt={species}
-                  style={{ width: 64, height: 64, objectFit: "contain" }}
-                  onError={(e) => ((e.target as HTMLImageElement).style.visibility = "hidden")}
-                />
-                <div>
-                  <div style={{ fontWeight: 700 }}>{titleCase(species)}</div>
-                  <div className="muted">
-                    {profile?.types.map(typeName).join(" / ")} · #{String(profile?.id).padStart(3, "0")}
+                {statsPreview && (
+                  <div className="card" style={{ marginTop: 10, padding: "10px 14px" }}>
+                    <div className="stat-preview-grid">
+                      {([
+                        ["hp", statsPreview.stats.hp],
+                        ["sp_attack", statsPreview.stats.sp_attack],
+                        ["attack", statsPreview.stats.attack],
+                        ["sp_defense", statsPreview.stats.sp_defense],
+                        ["defense", statsPreview.stats.defense],
+                        ["speed", statsPreview.stats.speed],
+                      ] as [string, number][]).map(([key, value]) => (
+                        <div key={key} className="cell">
+                          <div className="label">{statName(key)}</div>
+                          <div className="value">{value}</div>
+                        </div>
+                      ))}
+                    </div>
+                    <div className="muted">{t("builder.actualTotal", { total: statsPreview.total })}</div>
                   </div>
-                </div>
-              </div>
-
-              <label className="muted" style={{ display: "block", marginBottom: 4 }}>
-                {t("builder.nicknameLabel")}
-                <input
-                  value={nickname}
-                  placeholder={t("builder.nicknamePlaceholder")}
-                  onChange={(e) => setNickname(e.target.value)}
-                  style={{ width: "100%", marginTop: 4 }}
-                />
-              </label>
-
-              <div className="two-col" style={{ marginTop: 8 }}>
-                <label className="muted" style={{ display: "block" }}>
-                  {t("builder.abilityLabel")}
-                  <select value={ability} onChange={(e) => setAbility(e.target.value)} style={{ width: "100%", marginTop: 4 }}>
-                    {profile?.abilities.map((a) => (
-                      <option key={a} value={a}>
-                        {titleCase(a)}
-                        {hidden.has(a) ? ` (${t("common.hiddenAbility")})` : ""}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-                <label className="muted" style={{ display: "block" }}>
-                  {t("builder.natureLabel")}
-                  <select value={nature} onChange={(e) => setNature(e.target.value)} style={{ width: "100%", marginTop: 4 }}>
-                    {NATURE_OPTIONS.map((n) => (
-                      <option key={n.value} value={n.value}>{t(n.labelKey)}</option>
-                    ))}
-                  </select>
-                </label>
-              </div>
-
-              {nature === "custom" ? (
-                <div className="card" style={{ marginTop: 10, padding: "10px 14px" }}>
-                  <div className="muted" style={{ marginBottom: 6 }}>
-                    {t("builder.customStats", { budget })}
-                  </div>
-                  {STAT_FIELDS.map((key) => {
-                    const base = profile?.stats[key] ?? 0;
-                    const val = customStats[key] ?? base;
-                    return (
-                      <div key={key} className="stat-bar">
-                        <span className="label">{statName(key)}</span>
-                        <input
-                          type="number"
-                          min={1}
-                          max={255}
-                          value={val}
-                          onChange={(e) => setCustomStat(key, Number(e.target.value))}
-                          style={{ width: 90 }}
-                        />
-                        <span className="muted" style={{ fontSize: "0.7rem" }}>{t("builder.base", { base })}</span>
-                      </div>
-                    );
-                  })}
-                  <div className="muted" style={{ marginTop: 4 }}>
-                    {t("builder.statTotal", { total: customTotal, budget })}
-                  </div>
-                </div>
-              ) : (
-                <label className="muted" style={{ display: "block", marginTop: 10 }}>
-                  <input
-                    type="checkbox"
-                    checked={randomizeIvs}
-                    onChange={(e) => setRandomizeIvs(e.target.checked)}
-                    style={{ marginRight: 6 }}
-                  />
-                  {t("builder.randomize")}
-                </label>
-              )}
-
-              {statsPreview && (
-                <div className="card" style={{ marginTop: 10, padding: "10px 14px" }}>
-                  <div className="stat-preview-grid">
-                    {([
-                      ["hp", statsPreview.stats.hp],
-                      ["sp_attack", statsPreview.stats.sp_attack],
-                      ["attack", statsPreview.stats.attack],
-                      ["sp_defense", statsPreview.stats.sp_defense],
-                      ["defense", statsPreview.stats.defense],
-                      ["speed", statsPreview.stats.speed],
-                    ] as [string, number][]).map(([key, value]) => (
-                      <div key={key} className="cell">
-                        <div className="label">{statName(key)}</div>
-                        <div className="value">{value}</div>
-                      </div>
-                    ))}
-                  </div>
-                  <div className="muted">{t("builder.actualTotal", { total: statsPreview.total })}</div>
-                </div>
-              )}
-
-              {notice && <div className="muted" style={{ marginTop: 6 }}>{notice}</div>}
-              {error && <div className="error-banner" style={{ marginTop: 8 }}>{error}</div>}
-
-              <div className="row" style={{ marginTop: 14 }}>
-                <button className="primary" disabled={busy || !selectedMoves.length} onClick={build}>
-                  {busy ? t("builder.saving") : initial ? t("builder.update") : t("builder.save")}
-                </button>
-                <button onClick={() => setSpecies(null)}>{t("builder.reselect")}</button>
-              </div>
-            </div>
+                )}
+              </>
+            )}
           </div>
-        )}
+
+          <footer className="builder-footer">
+            <button className="nav-btn nav-btn-quiet" onClick={() => setSpecies(null)}>
+              {t("builder.reselect")}
+            </button>
+            <div className="muted" style={{ fontSize: "0.72rem", flex: 1, textAlign: "center" }}>
+              {notice || error ? (
+                <span style={{ color: error ? "var(--danger)" : "var(--text-dim)" }}>
+                  {error || notice}
+                </span>
+              ) : (
+                t("builder.moveSet", {
+                  count: selectedMoves.length,
+                  list: selectedMoves.map((m) => titleCase(m)).join(" / ") || t("builder.noneSelected"),
+                })
+              )}
+            </div>
+            <button
+              className="nav-btn nav-btn-primary"
+              disabled={busy || !species || !selectedMoves.length}
+              onClick={build}
+            >
+              {busy ? t("builder.saving") : initial ? t("builder.update") : t("builder.save")}
+            </button>
+          </footer>
+        </main>
       </div>
     </div>
   );

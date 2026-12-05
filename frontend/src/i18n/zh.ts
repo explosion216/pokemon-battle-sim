@@ -332,6 +332,8 @@ const zh: Translation = {
     noMatchSpecies: "没有找到匹配的宝可梦。",
     clearFilter: "清空筛选",
     moveBuild: "招式构筑",
+    buildTab: "构筑",
+    statsTab: "个体值",
     guided: "✨ 引导式推荐",
     manual: "🎛️ 高级手动",
     recommendedMoves: "推荐招式 · 点击加入搭配",

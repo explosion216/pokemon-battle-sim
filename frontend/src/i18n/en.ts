@@ -332,6 +332,8 @@ const en = {
     noMatchSpecies: "No matching Pokémon.",
     clearFilter: "Clear filters",
     moveBuild: "Move Build",
+    buildTab: "Build",
+    statsTab: "Stats",
     guided: "✨ Guided recommendation",
     manual: "🎛️ Advanced manual",
     recommendedMoves: "Recommended moves · click to add",

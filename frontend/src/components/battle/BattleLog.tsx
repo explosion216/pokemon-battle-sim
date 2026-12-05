@@ -55,34 +55,34 @@ export function BattleLog({ events }: { events: BattleEvent[] }) {
   return (
     <div className="nav-panel" style={{ marginTop: 14, overflow: "hidden" }}>
       <button
-        className="panel-head"
-        style={{ width: "100%", background: "none", border: "none", cursor: "pointer", textAlign: "left" }}
+        type="button"
+        className="log-toggle"
         onClick={() => setOpen((v) => !v)}
+        aria-expanded={open}
       >
-        <div>
-          <h2 style={{ fontFamily: "var(--font-display)" }}>
-            {t("battle.logToggle", { count: events.length })}
-          </h2>
-          <p>{open ? t("battle.logEmpty") : "Show the last few turns — click to expand"}</p>
-        </div>
-        <span className="count">{open ? "▲" : "▼"}</span>
+        <span className="log-toggle-title">
+          {t("battle.logToggle", { count: events.length })}
+        </span>
+        <span className="log-toggle-arrow">{open ? "▲" : "▼"}</span>
       </button>
 
-      <div style={{ padding: "0 18px 16px" }}>
-        {!events.length && <div className="muted">{t("battle.logEmpty")}</div>}
-        {visibleGroups.map((g) => (
-          <div key={g.turn}>
-            <div style={{ fontWeight: 800, color: "var(--text)", margin: "10px 0 3px", fontFamily: "var(--font-display)", fontSize: "0.8rem" }}>
-              {g.turn === 0 ? t("battle.opening") : t("battle.turnLabel", { turn: g.turn })}
-            </div>
-            {g.lines.map((e) => (
-              <div key={e.sequence} className={`log-line ${eventTone(e.type)}`} style={{ fontSize: "0.78rem", color: "var(--text-dim)", padding: "1px 0" }}>
-                {eventText(e)}
+      {open && (
+        <div className="log-toggle-body">
+          {!events.length && <div className="muted">{t("battle.logEmpty")}</div>}
+          {visibleGroups.map((g) => (
+            <div key={g.turn}>
+              <div className="log-turn-head">
+                {g.turn === 0 ? t("battle.opening") : t("battle.turnLabel", { turn: g.turn })}
               </div>
-            ))}
-          </div>
-        ))}
-      </div>
+              {g.lines.map((e) => (
+                <div key={e.sequence} className={`log-line ${eventTone(e.type)} log-line-item`}>
+                  {eventText(e)}
+                </div>
+              ))}
+            </div>
+          ))}
+        </div>
+      )}
     </div>
   );
 }
