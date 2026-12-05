@@ -12,25 +12,34 @@ export function BattleHeader({
 }) {
   const { t } = useTranslation();
   return (
-    <div className="topbar">
-      <h1>{t("battle.title")}</h1>
-      <div className="row">
-        <div className="seg">
+    <div className="match-top">
+      <div className="match-heading">
+        <div className="match-emblem">⚔</div>
+        <div>
+          <div className="match-eyebrow">
+            <span className="eyebrow-line"></span> SINGLE PLAYER · BATTLE ARENA
+          </div>
+          <h1>Pokémon <span>Battle</span></h1>
+          <p>Make your move. The next turn is yours.</p>
+        </div>
+      </div>
+      <div className="match-controls">
+        <div className="mode-switch-pro" role="group" aria-label="Battle speed">
           <button
             className={mode === "fast" ? "active" : ""}
             onClick={() => onModeChange("fast")}
           >
-            {t("battle.fast")}
+            ⚡ <span>{t("battle.fast")}</span>
           </button>
           <button
             className={mode === "normal" ? "active" : ""}
             onClick={() => onModeChange("normal")}
           >
-            {t("battle.normal")}
+            ◷ <span>{t("battle.normal")}</span>
           </button>
         </div>
-        <button className="danger" onClick={onExit}>
-          {t("battle.exit")}
+        <button className="exit-pro" onClick={onExit}>
+          ↗ <span>{t("battle.exit")}</span>
         </button>
       </div>
     </div>

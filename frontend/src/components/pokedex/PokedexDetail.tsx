@@ -2,9 +2,10 @@
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { PokedexCatalog, PokemonProfile } from "../../types";
-import { titleCase, typeColor, typeName, moveClassName, typeMatchups, ALL_TYPES } from "../../utils/format";
+import { titleCase, typeName, moveClassName, typeMatchups, ALL_TYPES } from "../../utils/format";
 import { getPokemonImage } from "../../utils/pokemonAssets";
 import { StatBars } from "../StatBars";
+import { TypeBadge } from "../TypeIcon";
 
 export function PokedexDetail({
   name,
@@ -63,9 +64,7 @@ export function PokedexDetail({
             <h1 style={{ fontSize: "1.9rem", margin: "2px 0 6px" }}>{titleCase(profile.name)}</h1>
             <div>
               {profile.types.map((tp) => (
-                <span key={tp} className="type-chip" style={{ background: typeColor(tp) }}>
-                  {typeName(tp)}
-                </span>
+                <TypeBadge key={tp} type={tp} />
               ))}
             </div>
             <div className="muted" style={{ marginTop: 10 }}>
@@ -98,27 +97,21 @@ export function PokedexDetail({
           <div className="muted">{t("pokedex.weakTo")}</div>
           <div className="matchup-group">
             {matchups.weak.map((tp) => (
-              <span key={tp} className="type-chip" style={{ background: typeColor(tp) }}>
-                {typeName(tp)}
-              </span>
+              <TypeBadge key={tp} type={tp} />
             ))}
             {!matchups.weak.length && <span className="muted">{t("common.none")}</span>}
           </div>
           <div className="muted">{t("pokedex.resistantTo")}</div>
           <div className="matchup-group">
             {matchups.resistant.map((tp) => (
-              <span key={tp} className="type-chip" style={{ background: typeColor(tp) }}>
-                {typeName(tp)}
-              </span>
+              <TypeBadge key={tp} type={tp} />
             ))}
             {!matchups.resistant.length && <span className="muted">{t("common.none")}</span>}
           </div>
           <div className="muted">{t("pokedex.immuneTo")}</div>
           <div className="matchup-group">
             {matchups.immune.map((tp) => (
-              <span key={tp} className="type-chip" style={{ background: typeColor(tp) }}>
-                {typeName(tp)}
-              </span>
+              <TypeBadge key={tp} type={tp} />
             ))}
             {!matchups.immune.length && <span className="muted">{t("common.none")}</span>}
           </div>
@@ -162,9 +155,7 @@ export function PokedexDetail({
               <tr key={mn}>
                 <td style={{ fontWeight: 700 }}>{titleCase(mn)}</td>
                 <td>
-                  <span className="type-chip" style={{ background: typeColor(move.move_type) }}>
-                    {typeName(move.move_type)}
-                  </span>
+                  <TypeBadge type={move.move_type} />
                 </td>
                 <td>{moveClassName(move.damage_class)}</td>
                 <td>{move.power || "—"}</td>

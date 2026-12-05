@@ -1,17 +1,18 @@
 // AI-GENERATED: This file was developed with AI assistance (Codex and DeepSeek). See README.md "AI Acknowledgement" and AI_USAGE.md for details.
-import { useState } from "react";
+import { useState, type CSSProperties } from "react";
 import { useTranslation } from "react-i18next";
 import type { PokedexCatalog } from "../types";
 import {
   titleCase,
-  typeColor,
   typeName,
+  typeColor,
   ALL_TYPES,
   filterAndSortSpecies,
   type SortOrder,
 } from "../utils/format";
 import { getPokemonImage } from "../utils/pokemonAssets";
 import { PokedexDetail } from "../components/pokedex/PokedexDetail";
+import { TypeIcon } from "../components/TypeIcon";
 
 export function PokedexPage({
   catalog,
@@ -87,7 +88,12 @@ export function PokedexPage({
         {filtered.map((name) => {
           const p = catalog.pokemon[name];
           return (
-            <div key={name} className="species-cell" onClick={() => setSelected(name)}>
+            <div
+              key={name}
+              className="species-cell"
+              style={{ "--type-accent": typeColor(p.types[0] ?? "") } as CSSProperties}
+              onClick={() => setSelected(name)}
+            >
               <div className="dex">#{String(p.id).padStart(3, "0")}</div>
               <img
                 src={getPokemonImage(name, "thumb")}
@@ -95,11 +101,9 @@ export function PokedexPage({
                 onError={(e) => ((e.target as HTMLImageElement).style.visibility = "hidden")}
               />
               <div className="name">{titleCase(name)}</div>
-              <div>
+              <div style={{ display: "flex", gap: 3, justifyContent: "center" }}>
                 {p.types.map((tp) => (
-                  <span key={tp} className="type-chip" style={{ background: typeColor(tp), fontSize: "0.58rem", padding: "1px 6px" }}>
-                    {typeName(tp)}
-                  </span>
+                  <TypeIcon key={tp} type={tp} size={15} />
                 ))}
               </div>
             </div>

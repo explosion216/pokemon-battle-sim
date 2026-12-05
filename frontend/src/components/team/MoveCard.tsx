@@ -2,8 +2,9 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { MoveProfile } from "../../types";
-import { titleCase, typeColor, moveClassName } from "../../utils/format";
+import { titleCase, moveClassName } from "../../utils/format";
 import { MoveTooltip } from "../MoveTooltip";
+import { TypeIcon } from "../TypeIcon";
 
 export function MoveCard({
   move,
@@ -31,15 +32,16 @@ export function MoveCard({
         }}
         onMouseMove={(e) => setTip({ x: e.clientX, y: e.clientY })}
         onMouseLeave={() => setTip(null)}
-        onFocus={() => setTip((t) => t ?? { x: 0, y: 0 })}
+        onFocus={(e) => {
+          const r = e.currentTarget.getBoundingClientRect();
+          setTip((t) => t ?? { x: r.right, y: r.top });
+        }}
         onBlur={() => setTip(null)}
         onClick={onToggle}
       >
         <span style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
           <span>{selected ? "✓ " : ""}{titleCase(move.name)}</span>
-          <span className="type-chip" style={{ background: typeColor(move.move_type) }}>
-            {move.move_type.toUpperCase()}
-          </span>
+          <TypeIcon type={move.move_type} size={16} />
         </span>
         <span className="muted" style={{ display: "block", fontSize: "0.72rem" }}>
           {moveClassName(move.damage_class)} · {t("move.power")} {move.power || "—"} ·{" "}

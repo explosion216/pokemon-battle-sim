@@ -7,9 +7,15 @@ import { TeamBuilderPage } from "./pages/TeamBuilderPage";
 import { useBootstrap } from "./hooks/useBootstrap";
 import { useImagePreload } from "./hooks/useImagePreload";
 import { TeamBuilderProvider, useTeamBuilder } from "./store/teamBuilder";
-import { LanguageToggle } from "./i18n/LanguageToggle";
+import { AppHeader, type HeaderPage } from "./components/AppHeader";
 
 type Page = "landing" | "team" | "pokedex" | "battle";
+
+function toHeaderPage(page: Page): HeaderPage {
+  if (page === "battle") return "battle";
+  if (page === "landing") return "landing";
+  return "team";
+}
 
 function battleIdFromHash(): string | null {
   const m = window.location.hash.match(/^#\/battle\/(.+)$/);
@@ -58,6 +64,28 @@ function AppInner() {
     window.location.hash = "";
   };
 
+  const navigate = (target: HeaderPage) => {
+    if (target === "battle") {
+      // Battle requires an active battle id; fall through to team if none.
+      if (battleId) {
+        setPage("battle");
+        return;
+      }
+      setPage("team");
+      window.location.hash = "";
+      return;
+    }
+    if (target === "landing") {
+      setBattleId(null);
+      setPage("landing");
+      window.location.hash = "";
+      return;
+    }
+    // team
+    setPage("team");
+    window.location.hash = "";
+  };
+
   const buildFromPokedex = (species: string) => {
     openNewBuilder(species);
     setPage("team");
@@ -94,7 +122,7 @@ function AppInner() {
 
   return (
     <>
-      <LanguageToggle />
+      <AppHeader currentPage={toHeaderPage(page)} onNavigate={navigate} />
       {content}
     </>
   );

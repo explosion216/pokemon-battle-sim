@@ -80,6 +80,13 @@ class MoveInfo(BaseModel):
 class TeamMemberInfo(BaseModel):
     id: Optional[str] = None
     name: str
+    # ``species`` is the transform-aware sprite key (Ditto -> copied species)
+    # while ``name`` keeps the original identity; ``transformed_into`` records
+    # the copied species name (None when not transformed). Without these, the
+    # response model silently drops them and the frontend can only fall back to
+    # ``name``, so a transformed Ditto would render (and then revert to) Ditto.
+    species: Optional[str] = None
+    transformed_into: Optional[str] = None
     level: int
     ability: str
     current_hp: int

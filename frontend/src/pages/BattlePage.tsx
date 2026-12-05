@@ -2,6 +2,7 @@
 import { useTranslation } from "react-i18next";
 import { useBattle } from "../hooks/useBattle";
 import { mergeActive } from "../utils/presentation";
+import { getPokemonImage } from "../utils/pokemonAssets";
 import { ActionSelector } from "../components/battle/ActionSelector";
 import { BattleEnvironment } from "../components/battle/BattleEnvironment";
 import { BattleHeader } from "../components/battle/BattleHeader";
@@ -47,11 +48,9 @@ export function BattlePage({
     );
   }
 
-  const finished = state.winner != null;
-  const needsSwitch = state.needs_switch && !finished;
+  const finished = !playing && state.winner != null;
+  const needsSwitch = !playing && state.needs_switch && !finished;
 
-  // Cards render the presentation state (per-event during normal playback);
-  // it converges on the canonical state, which supplies the static fields.
   const opponentMember = presentation
     ? mergeActive(state.opponent_active, state.opponent_team, presentation.opponent)
     : state.opponent_active;
@@ -60,44 +59,102 @@ export function BattlePage({
     : state.player_active;
 
   return (
-    <div className="app">
+    <div className="app" id="battle">
       <BattleHeader mode={state.mode} onModeChange={setMode} onExit={onExit} />
       {error && <div className="error-banner">{error}</div>}
 
-      <BattleEnvironment environment={state.environment} />
-
-      {/* Classic arena: opponent on the right, player on the left. */}
-      <div className="arena">
-        <PokemonBattleCard member={opponentMember} side="opponent" />
-        <PokemonBattleCard member={playerMember} side="player" />
+      {/* Match strip: single battle + weather/terrain + turn counter */}
+      <div className="match-strip">
+        <div className="match-kind">
+          <span className="live-indicator"></span>
+          <div>
+            <b>Single Battle</b>
+            <small>Trainer match · Gen 1</small>
+          </div>
+        </div>
+        <div className="strip-divider"></div>
+        <BattleEnvironment environment={state.environment} />
+        <div className="turn-counter">
+          <small>TURN</small>
+          <b>{state.turn_count}</b>
+        </div>
       </div>
+
+      {/* Arena pro */}
+      <section className="arena-pro" aria-label="Battlefield">
+        <div className="arena-sky-glow glow-left"></div>
+        <div className="arena-sky-glow glow-right"></div>
+        <div className="arena-vignette"></div>
+        <div className="arena-divider"><span>VS</span></div>
+        <div className="arena-platform-pro platform-enemy-pro"></div>
+        <div className="arena-platform-pro platform-player-pro"></div>
+
+        <div className="arena-side-label enemy-label">
+          <span className="side-dot enemy-dot"></span> OPPONENT
+        </div>
+        <div className="arena-side-label player-label">
+          <span className="side-dot player-dot"></span> YOUR TEAM
+        </div>
+
+        {/* Enemy sprite + HUD */}
+        <div className="stage-mon stage-mon-enemy">
+          <div className="mon-aura aura-enemy"></div>
+          <img
+            src={getPokemonImage(opponentMember.species, "full")}
+            alt={opponentMember.species}
+            onError={(e) => ((e.target as HTMLImageElement).style.visibility = "hidden")}
+          />
+        </div>
+        <PokemonBattleCard member={opponentMember} side="opponent" />
+
+        {/* Player sprite + HUD */}
+        <div className="stage-mon stage-mon-player">
+          <div className="mon-aura aura-player"></div>
+          <img
+            src={getPokemonImage(playerMember.species, "full")}
+            alt={playerMember.species}
+            onError={(e) => ((e.target as HTMLImageElement).style.visibility = "hidden")}
+          />
+        </div>
+        <PokemonBattleCard member={playerMember} side="player" />
+
+        <div className="arena-bottom-shade"></div>
+      </section>
 
       <TurnInfo
         turnCount={state.turn_count}
-        needsSwitch={state.needs_switch}
-        winner={state.winner}
+        needsSwitch={needsSwitch}
+        winner={playing ? null : state.winner}
       />
 
-      {needsSwitch ? (
-        <SwitchSelector
-          team={state.player_team}
-          activeIdx={state.player_idx}
-          forced
-          busy={busy}
-          onSwitch={doSwitch}
-        />
-      ) : (
-        !finished && (
-          <ActionSelector
-            state={state}
-            busy={busy}
-            onMove={doMove}
-            onSwitch={doSwitch}
-          />
-        )
-      )}
+      {/* Lower: command panel + battle feed */}
+      <div className="battle-lower">
+        <div className="command-panel-pro">
+          {needsSwitch ? (
+            <SwitchSelector
+              team={state.player_team}
+              activeIdx={state.player_idx}
+              forced
+              busy={busy}
+              onSwitch={doSwitch}
+            />
+          ) : (
+            !finished && (
+              <ActionSelector
+                state={state}
+                busy={busy}
+                onMove={doMove}
+                onSwitch={doSwitch}
+              />
+            )
+          )}
+        </div>
 
-      <RecentBattle recent={recent} turn={state.turn_count} playing={playing} />
+        <aside className="battle-feed-pro">
+          <RecentBattle recent={recent} turn={state.turn_count} playing={playing} />
+        </aside>
+      </div>
+
       <BattleLog events={events} />
     </div>
   );

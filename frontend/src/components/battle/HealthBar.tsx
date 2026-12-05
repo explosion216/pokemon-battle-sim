@@ -16,6 +16,7 @@ export function HealthBar({
   const mx = Math.max(1, max);
   const ratio = Math.max(0, Math.min(1, cur / mx));
   const fainted = cur <= 0;
+  const low = !fainted && ratio <= 0.2;
 
   return (
     <div className="hp-bar-wrap">
@@ -28,7 +29,7 @@ export function HealthBar({
       </div>
       <div className="hp-bar-track">
         <div
-          className="hp-bar-fill"
+          className={`hp-bar-fill${low ? " low" : ""}`}
           style={{ width: `${ratio * 100}%`, background: hpColor(cur, mx) }}
         />
       </div>

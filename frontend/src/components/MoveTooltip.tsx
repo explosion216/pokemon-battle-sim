@@ -1,6 +1,8 @@
 // AI-GENERATED: This file was developed with AI assistance (Codex and DeepSeek). See README.md "AI Acknowledgement" and AI_USAGE.md for details.
+import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
-import { titleCase, typeColor, typeName, moveClassName, statName } from "../utils/format";
+import { titleCase, moveClassName, statName } from "../utils/format";
+import { TypeBadge } from "./TypeIcon";
 
 /** Minimal move fields shared by MoveProfile and the battle MoveInfo DTO. */
 export interface MoveDetailData {
@@ -18,9 +20,11 @@ export interface MoveDetailData {
 }
 
 /**
- * Shared move detail popup. Rendered at a fixed position so it is never
- * clipped by a parent's ``overflow``, and it does not capture pointer events so
- * the underlying buttons stay clickable.
+ * Shared move detail popup. Rendered through a portal directly under
+ * ``document.body`` so a parent's lingering ``transform`` (e.g. the entrance
+ * animation on ``.card``) can never break ``position: fixed`` and shift the
+ * tooltip away from the cursor. It does not capture pointer events, so the
+ * underlying buttons stay clickable.
  */
 export function MoveTooltip({
   move,
@@ -33,15 +37,23 @@ export function MoveTooltip({
 }) {
   const { t } = useTranslation();
   if (!tip || !move) return null;
+
+  // A small offset keeps the popup right by the cursor, clamped to the viewport
+  // so it never overflows the right/bottom edge.
+  const OFFSET = 8;
+  const vw = typeof window !== "undefined" ? window.innerWidth : 1280;
+  const vh = typeof window !== "undefined" ? window.innerHeight : 800;
+  const left = Math.max(4, Math.min(tip.x + OFFSET, vw - 314));
+  const top = Math.max(4, Math.min(tip.y + OFFSET, vh - 210));
+
   const changes = move.stat_changes ?? {};
   const entries = move.effect_entries ?? [];
-  return (
-    <div className="move-tooltip" style={{ left: tip.x + 14, top: tip.y + 14 }} onMouseLeave={onClose}>
+
+  const content = (
+    <div className="move-tooltip" style={{ left, top }} onMouseLeave={onClose}>
       <div className="tt-title">{titleCase(move.name)}</div>
       <div className="tt-row">
-        <span className="type-chip" style={{ background: typeColor(move.move_type) }}>
-          {typeName(move.move_type)}
-        </span>
+        <TypeBadge type={move.move_type} />
         {moveClassName(move.damage_class)}
       </div>
       <div className="tt-grid">
@@ -67,4 +79,6 @@ export function MoveTooltip({
       )}
     </div>
   );
+
+  return createPortal(content, document.body);
 }

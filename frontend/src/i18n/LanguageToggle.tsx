@@ -13,16 +13,14 @@ export function LanguageToggle() {
   const next: Language = current === "en" ? "zh" : "en";
 
   return (
-    <div className="lang-corner">
-      <button
-        className="lang-toggle"
-        onClick={() => setLanguage(next)}
-        title={t("language.label")}
-        aria-label={t("language.label")}
-      >
-        <span aria-hidden>🌐</span>
-        {next === "zh" ? "中文" : "EN"}
-      </button>
-    </div>
+    <button
+      className="header-toggle"
+      onClick={() => setLanguage(next)}
+      title={t("language.label")}
+      aria-label={t("language.label")}
+    >
+      <span aria-hidden>🌐</span>
+      {next === "zh" ? "中文" : "EN"}
+    </button>
   );
 }

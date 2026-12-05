@@ -3,7 +3,7 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { DndContext, DragOverlay, pointerWithin } from "@dnd-kit/core";
 import type { DragStartEvent, DragOverEvent, DragEndEvent } from "@dnd-kit/core";
-import { SortableContext, verticalListSortingStrategy } from "@dnd-kit/sortable";
+import { SortableContext, rectSortingStrategy } from "@dnd-kit/sortable";
 import { api } from "../api/client";
 import type { BuiltPokemon, PokedexCatalog, TeamEntryInput } from "../types";
 import { titleCase } from "../utils/format";
@@ -12,6 +12,7 @@ import { PokemonBuilder } from "../components/team/PokemonBuilder";
 import { DraggablePoolCard } from "../components/team/DraggablePoolCard";
 import { SortableTeamCard } from "../components/team/SortableTeamCard";
 import { TeamDropZone } from "../components/team/TeamDropZone";
+import { TeamCoveragePanel } from "../components/team/TeamCoveragePanel";
 import { useTeamBuilder } from "../store/teamBuilder";
 import { useTeamDragSensors } from "../hooks/useTeamDrag";
 
@@ -186,106 +187,130 @@ export function TeamBuilderPage({
 
   return (
     <div className="app">
-      <div className="topbar">
+      <div className="page-heading">
         <div>
+          <div className="nav-kicker">Plan your lineup</div>
           <h1>{t("team.title")}</h1>
-          <div className="muted">{t("team.subtitle")}</div>
+          <p>{t("team.subtitle")}</p>
         </div>
-        <button className="primary" onClick={onOpenPokedex}>
-          {t("team.openPokedex")}
-        </button>
-      </div>
-
-      <div className="divider" />
-      <h2 style={{ fontSize: "1.1rem" }}>{t("team.teamBuilding")}</h2>
-      <div className="muted" style={{ marginBottom: 12 }}>
-        {t("team.instructions", { max: MAX_TEAM })}
-      </div>
-
-      <div className="row" style={{ marginBottom: 14 }}>
-        <button className="primary" disabled={!team.length || busy} onClick={startBattle}>
-          {busy ? t("team.generating") : t("team.startBattle")}
-        </button>
-        <div className="muted">
-          {team.length
-            ? t("team.myTeamCount", { count: team.length, max: MAX_TEAM })
-            : t("team.needOne")}
+        <div className="heading-actions">
+          <button className="nav-btn nav-btn-quiet" onClick={onOpenPokedex}>
+            {t("team.openPokedex")}
+          </button>
+          <button
+            className="nav-btn nav-btn-primary"
+            disabled={!team.length || busy}
+            onClick={startBattle}
+          >
+            {busy ? t("team.generating") : t("team.startBattle")}
+          </button>
         </div>
       </div>
 
       {notice && <div className="muted" style={{ marginBottom: 8 }}>{notice}</div>}
       {error && <div className="error-banner">{error}</div>}
 
-      <DndContext
-        sensors={sensors}
-        collisionDetection={pointerWithin}
-        onDragStart={onDragStart}
-        onDragOver={onDragOver}
-        onDragEnd={onDragEnd}
-        onDragCancel={onDragCancel}
-      >
-        <div className="two-col">
-          <div className="card">
-            <div className="spread">
-              <h3>{t("team.poolTitle", { count: pool.length })}</h3>
-            </div>
-            <div className="muted" style={{ marginBottom: 8 }}>{t("team.dragHint")}</div>
-            <button className="primary" style={{ width: "100%" }} onClick={() => openNewBuilder()}>
-              {t("team.buildPokemon")}
-            </button>
-            <div style={{ marginTop: 10 }}>
-              {pool.map((entry) => (
-                <DraggablePoolCard
-                  key={entry.id}
-                  entryId={entry.id}
-                  pokemon={entry.pokemon}
-                  onEdit={() => openEditor({ entryId: entry.id, source: "pool", pokemon: entry.pokemon })}
-                  onRemove={() => removePoolEntry(entry.id)}
-                />
-              ))}
-              {!pool.length && <div className="muted">{t("team.noSaved")}</div>}
-            </div>
-          </div>
+      <div className="builder-layout">
+        {/* left column: team + build pool, both inside the drag context */}
+        <div>
+          <DndContext
+            sensors={sensors}
+            collisionDetection={pointerWithin}
+            onDragStart={onDragStart}
+            onDragOver={onDragOver}
+            onDragEnd={onDragEnd}
+            onDragCancel={onDragCancel}
+          >
+            <section className="nav-panel">
+              <div className="panel-head">
+                <div>
+                  <h2>{t("team.teamTitle", { count: team.length, max: MAX_TEAM })}</h2>
+                  <p>{t("team.teamHint")}</p>
+                </div>
+                <span className="count">{team.length} / {MAX_TEAM}</span>
+              </div>
 
-          <div className="card">
-            <h3>{t("team.teamTitle", { count: team.length, max: MAX_TEAM })}</h3>
-            <div className="muted" style={{ marginBottom: 8 }}>
-              {t("team.teamHint")}
-            </div>
-            <TeamDropZone active={hoverTeam}>
-              <SortableContext items={teamIds} strategy={verticalListSortingStrategy}>
-                {team.map((entry, idx) => (
-                  <SortableTeamCard
+              <TeamDropZone active={hoverTeam}>
+                <div className="team-grid">
+                  {team.length === 0 && (
+                    <div className="slot-empty">
+                      <span className="plus">+</span>
+                      <strong>{t("team.emptyTeam")}</strong>
+                      <span>{t("team.dragHint")}</span>
+                    </div>
+                  )}
+                  <SortableContext items={teamIds} strategy={rectSortingStrategy}>
+                    {team.map((entry, idx) => (
+                      <SortableTeamCard
+                        key={entry.id}
+                        entryId={entry.id}
+                        pokemon={entry.pokemon}
+                        index={idx}
+                        onEdit={() => openEditor({ entryId: entry.id, source: "team", pokemon: entry.pokemon })}
+                        onRemove={() => removeTeamEntry(entry.id)}
+                      />
+                    ))}
+                  </SortableContext>
+                </div>
+              </TeamDropZone>
+
+              {team.length > 0 && (
+                <div className="muted" style={{ padding: "0 16px 14px", fontSize: "0.72rem" }}>
+                  {t("team.order", {
+                    order: team.map((e, i) => `${i + 1}.${titleCase(e.pokemon.name)}`).join(" → "),
+                  })}
+                </div>
+              )}
+            </section>
+
+            <section className="nav-panel pool">
+              <div className="panel-head">
+                <div>
+                  <h2>{t("team.poolTitle", { count: pool.length })}</h2>
+                  <p>{t("team.dragHint")}</p>
+                </div>
+                <button className="nav-btn nav-btn-secondary" onClick={() => openNewBuilder()}>
+                  {t("team.buildPokemon")}
+                </button>
+              </div>
+
+              <div className="pool-grid">
+                {pool.map((entry) => (
+                  <DraggablePoolCard
                     key={entry.id}
                     entryId={entry.id}
                     pokemon={entry.pokemon}
-                    index={idx}
-                    onEdit={() => openEditor({ entryId: entry.id, source: "team", pokemon: entry.pokemon })}
-                    onRemove={() => removeTeamEntry(entry.id)}
+                    onEdit={() => openEditor({ entryId: entry.id, source: "pool", pokemon: entry.pokemon })}
+                    onRemove={() => removePoolEntry(entry.id)}
                   />
                 ))}
-              </SortableContext>
-              {!team.length && <div className="drop-hint">{t("team.emptyTeam")}</div>}
-            </TeamDropZone>
-            {team.length > 0 && (
-              <div className="muted">
-                {t("team.order", {
-                  order: team.map((e, i) => `${i + 1}.${titleCase(e.pokemon.name)}`).join(" → "),
-                })}
+                {!pool.length && (
+                  <div className="muted" style={{ padding: "12px 16px", fontSize: "0.72rem" }}>
+                    {t("team.noSaved")}
+                  </div>
+                )}
               </div>
-            )}
-          </div>
+            </section>
+
+            <DragOverlay>
+              {activeDrag ? (
+                <div className="drag-overlay-card">
+                  <img src={getPokemonImage(activeDrag.pokemon.name, "thumb")} alt="" />
+                  <span>{titleCase(activeDrag.pokemon.name)}</span>
+                </div>
+              ) : null}
+            </DragOverlay>
+          </DndContext>
         </div>
 
-        <DragOverlay>
-          {activeDrag ? (
-            <div className="drag-overlay-card">
-              <img src={getPokemonImage(activeDrag.pokemon.name, "thumb")} alt="" />
-              <span>{titleCase(activeDrag.pokemon.name)}</span>
-            </div>
-          ) : null}
-        </DragOverlay>
-      </DndContext>
+        {/* right column: coverage analysis */}
+        <TeamCoveragePanel
+          team={team}
+          chart={catalog.type_chart}
+          pokemonIndex={catalog.pokemon}
+          onPickSpecies={openNewBuilder}
+        />
+      </div>
 
       {builder.open && (
         <PokemonBuilder

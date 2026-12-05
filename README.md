@@ -61,6 +61,10 @@ The project grew in stages, from a single-player prototype into a containerised 
 | **public sharing & performance** | Cloudflare Tunnel for no-domain public URLs, nginx immutable caching, frontend image preloading, and WebP conversion that cut the sprite payload from ~20.9 MB to ~3.1 MB. |
 | **single-image distribution** | A monolithic Docker image (`deploy/monolith/`) bundling every service with the game data baked in, distributed as a single `.tar` archive for a one-command deployment on a teacher's machine (see [`DEPLOYMENT.md`](./DEPLOYMENT.md)). |
 | **i18n (bilingual UI)** | Chinese/English UI switching (default English) via a top-right language toggle. The React frontend localizes labels, types, statuses, stats, weather and terrain with `react-i18next`, and the backend threads a `lang` parameter through the session layer to localize battle meta-text and move-recommendation reasons. Pokémon / move / ability data names deliberately stay in English. |
+| **team analysis & scoring** | A type-coverage engine (ported from pokemonbuilder.app) that computes a 0–100 team score from offensive coverage, shared weaknesses and resistances, with a grade badge, an 18-type coverage grid, shared-weakness / resist chips, and species recommendations that show exactly how much score each suggested Pokémon would add. |
+| **theming** | Four selectable themes (naval / classic / light / ocean / meadow) applied via CSS custom properties with `data-theme`, persisted to `localStorage`, with the "naval" deep-sea palette as the default. |
+| **unified UI redesign** | A full re-skin and layout rework of all three pages (landing, team builder, battle) to a unified "deep naval + glassmorphism + gold accent" design language — a v3 landing hero with a live battle preview and metrics strip, a two-column team builder with a sticky analysis panel, and an "arena pro" battle screen with fighter HUDs, command grid and a live battle feed — while keeping every feature (drag-to-build, Pokédex, bilingual UI, Transform effect) intact. |
+| **Transform (Ditto) support** | Ditto's `Transform` copies the target's form for the rest of the battle (name stays "Ditto", sprite stays the copied species via a `species` vs `name` split on the backend DTO), with a morph-flash effect and a "↯ Transformed → target" badge. |
 
 Two principles held across every stage: the PokéAPI remains the single source of truth (the UI never re-implements game rules), and the battle engine stays separate from presentation so any client can reuse it.
 
@@ -103,6 +107,20 @@ Two principles held across every stage: the PokéAPI remains the single source o
   - Frontend labels, type names, statuses, stats, weather, terrain and move classes localized with `react-i18next`
   - Backend battle meta-text (faint / switch-in / turn end / battle end) and move-recommendation reasons localized through a `lang` parameter threaded into the session layer
   - Pokémon / move / ability data names stay in English (PokéAPI data names are not translated)
+- **Team analysis & scoring**
+  - Live 0–100 team score from offensive coverage, shared weaknesses and defensive resistances
+  - Letter grade badge (A/B/C/D) and an 18-type coverage grid (resisted / neutral / unresisted / critical)
+  - Shared-weakness and resist chips, plus species recommendations showing each suggestion's exact score gain
+- **Theming**
+  - Four selectable themes (naval / classic / light / ocean / meadow) with `data-theme` + CSS custom properties, persisted to `localStorage`
+  - The "naval" deep-sea + gold palette is the default
+- **Unified UI redesign**
+  - v3 landing hero with a live battle preview (Pokémon stand-ins, VS badge) and a real-data metrics strip (Pokémon count / move count / sprite count)
+  - Two-column team builder: drag-to-reorder team cards and a build pool on the left, a sticky coverage-analysis panel on the right
+  - "Arena pro" battle screen: fighter HUD health cards, stage sprites, command grid (Fight / Bag / Pokémon / Run), a live recent-activity feed, and a collapsible full battle log
+- **Transform (Ditto) support**
+  - Ditto's `Transform` copies the target's form for the rest of the battle; the name stays "Ditto" while the sprite renders the copied species (a `species` vs `name` split keeps the identity separate from the form)
+  - A morph-flash effect plays on transform, with a "↯ Transformed → target" badge next to the name
 - **v2 bonus**
   - PP tracking and depletion, with auto-Struggle when all moves hit 0 PP
   - Ability interactions (Levitate ground immunity; Blaze/Torrent/Overgrow/Swarm low-HP boost)

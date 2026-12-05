@@ -2,8 +2,9 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { MoveInfo } from "../../types";
-import { titleCase, typeColor } from "../../utils/format";
+import { titleCase } from "../../utils/format";
 import { MoveTooltip } from "../MoveTooltip";
+import { TypeIcon } from "../TypeIcon";
 
 export function MoveSelector({
   moves,
@@ -23,49 +24,62 @@ export function MoveSelector({
   const chosen = moves[idx];
 
   return (
-    <div className="card">
-      <h4>{t("battle.chooseMove")}</h4>
-      <div className="btn-grid">
+    <div>
+      <div className="command-head">
+        <div>
+          <div className="command-eyebrow">SELECT A MOVE</div>
+          <h2>{t("battle.chooseMove")}</h2>
+        </div>
+        <button className="nav-btn nav-btn-secondary" onClick={onBack} style={{ padding: "9px 14px" }}>
+          {t("common.back")}
+        </button>
+      </div>
+
+      <div className="command-grid-pro">
         {moves.slice(0, 4).map((m, i) => {
           const usable = m.current_pp > 0;
           return (
-            <div key={m.name} className="btn-cell">
-              <button
-                className={i === idx ? "primary" : ""}
-                disabled={!usable}
-                onClick={() => setSelected(i)}
-                onMouseMove={(e) => setTip({ x: e.clientX, y: e.clientY, move: m })}
-                onMouseLeave={() => setTip(null)}
-                onFocus={() => setTip((t) => t ?? { x: 0, y: 0, move: m })}
-                onBlur={() => setTip(null)}
-              >
-                {titleCase(m.name)}
-              </button>
-              <div className="muted">
-                <span className="type-chip" style={{ background: typeColor(m.move_type) }}>
-                  {m.move_type.toUpperCase()}
-                </span>
-                {t("battle.moveInfo", {
-                  power: m.power || "—",
-                  accuracy: m.accuracy,
-                  current: m.current_pp,
-                  pp: m.pp,
-                })}
-              </div>
-              {!usable && <div className="muted">{t("battle.noPP")}</div>}
-            </div>
+            <button
+              key={m.name}
+              className={`command-card command-move${i === idx ? " active" : ""}${usable ? "" : " disabled"}`}
+              disabled={!usable}
+              onClick={() => setSelected(i)}
+              onMouseMove={(e) => setTip({ x: e.clientX, y: e.clientY, move: m })}
+              onMouseLeave={() => setTip(null)}
+              onFocus={(e) => {
+                const r = e.currentTarget.getBoundingClientRect();
+                setTip((t) => t ?? { x: r.right, y: r.top, move: m });
+              }}
+              onBlur={() => setTip(null)}
+            >
+              <span className="command-icon" style={{ background: "#3a4f68" }}>
+                <TypeIcon type={m.move_type} size={18} />
+              </span>
+              <span className="command-copy">
+                <strong>{titleCase(m.name)}</strong>
+                <small>
+                  {t("battle.moveInfo", {
+                    power: m.power || "—",
+                    accuracy: m.accuracy,
+                    current: m.current_pp,
+                    pp: m.pp,
+                  })}
+                </small>
+              </span>
+              {!usable && <span className="command-copy"><small>{t("battle.noPP")}</small></span>}
+            </button>
           );
         })}
       </div>
-      <div className="row" style={{ marginTop: 10 }}>
+
+      <div style={{ marginTop: 12, display: "flex", justifyContent: "flex-end" }}>
         <button
-          className="primary"
+          className="nav-btn nav-btn-primary"
           disabled={busy || !chosen || chosen.current_pp <= 0}
           onClick={() => onUse(idx)}
         >
           {t("battle.use", { name: chosen ? titleCase(chosen.name) : "" })}
         </button>
-        <button onClick={onBack}>{t("common.back")}</button>
       </div>
 
       <MoveTooltip

@@ -1,0 +1,65 @@
+/* AI-GENERATED: This file was developed with AI assistance (Codex and DeepSeek).
+   Theme palettes: each theme overrides the surface/text tokens defined in
+   global.css. The naval (default, no data-theme) palette is defined in global.css.
+   All themes share the same component structure and design language; only the
+   surface tint and accent temperature shift so the visual language stays unified. */
+
+[data-theme="light"] {
+  --bg: #eef2f9;
+  --bg2: #e4ebf5;
+  --bg-panel: #ffffff;
+  --bg-elevated: #f2f5fa;
+  --bg-input: #ffffff;
+  --border: rgba(20, 40, 70, 0.12);
+  --border-strong: rgba(20, 40, 70, 0.22);
+  --bg-grad: radial-gradient(ellipse at 50% -20%, rgba(70, 110, 170, 0.14), transparent 48%),
+    radial-gradient(1200px 600px at 80% -10%, #dbe7fb 0%, transparent 55%),
+    radial-gradient(900px 500px at -10% 110%, #fbe4e8 0%, transparent 50%);
+  --text: #1b2433;
+  --text-dim: #55627a;
+  --text-faint: #8a94a8;
+  --accent: #d9454f;
+  --accent-2: #3b74c9;
+  --accent-3: #d9a61f;
+  --shadow: 0 10px 30px rgba(30, 50, 90, 0.12);
+  --shadow-soft: 0 4px 16px rgba(30, 50, 90, 0.08);
+}
+
+[data-theme="light"] .hp-bar-track {
+  background: rgba(0, 0, 0, 0.08);
+  border-color: rgba(0, 0, 0, 0.12);
+}
+[data-theme="light"] .stat-bar .track { background: rgba(0, 0, 0, 0.08); }
+[data-theme="light"] .hp-num { color: #1b2433; }
+
+[data-theme="ocean"] {
+  --bg: #071522;
+  --bg2: #0a1c2c;
+  --bg-panel: #0c2030;
+  --bg-elevated: #10293d;
+  --bg-input: #081522;
+  --border: rgba(140, 190, 220, 0.16);
+  --border-strong: rgba(140, 190, 220, 0.3);
+  --text: #eaf6ff;
+  --text-dim: #9cc4dd;
+  --text-faint: #5f88a6;
+  --accent: #22c3d6;
+  --accent-2: #3b9df0;
+  --accent-3: #f4c75b;
+}
+
+[data-theme="meadow"] {
+  --bg: #0a140e;
+  --bg2: #0e1a12;
+  --bg-panel: #12201a;
+  --bg-elevated: #17291f;
+  --bg-input: #0a140e;
+  --border: rgba(150, 200, 170, 0.16);
+  --border-strong: rgba(150, 200, 170, 0.3);
+  --text: #ecf9f0;
+  --text-dim: #a3cbb2;
+  --text-faint: #6b8f79;
+  --accent: #4ecb7d;
+  --accent-2: #6ec9a0;
+  --accent-3: #f4c75b;
+}

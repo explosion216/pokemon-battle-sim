@@ -40,17 +40,6 @@ export function SortableTeamCard({
       {...listeners}
       className={isDragging ? "team-slot dragging" : "team-slot"}
     >
-      <div className="slot-badge">
-        <span
-          className="type-chip"
-          style={{ background: "var(--accent-2)", fontWeight: 800, color: "#0d1520" }}
-        >
-          {index + 1}
-        </span>
-        <span className="muted" style={{ fontSize: "0.74rem" }}>
-          {index === 0 ? t("team.lead") : t("team.bench")}
-        </span>
-      </div>
       <TeamPokemonCard
         id={entryId}
         pokemon={pokemon}

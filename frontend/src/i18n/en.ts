@@ -11,12 +11,22 @@ const en = {
     nature: "Nature",
     moves: "Moves",
     hiddenAbility: "Hidden Ability",
+    appName: "Pokémon Battle Simulator",
+    docTitle: "Pokémon Battle Simulator",
   },
 
   language: {
     label: "Language",
     en: "English",
     zh: "中文",
+  },
+
+  theme: {
+    label: "Theme",
+    classic: "Classic",
+    light: "Light",
+    ocean: "Ocean",
+    meadow: "Meadow",
   },
 
   type: {
@@ -134,8 +144,11 @@ const en = {
     subtitle:
       "Build your Pokémon, pick abilities and moves, and battle with local Pokédex data behind the scenes.",
     featureCache: "Local data cache",
+    featureCacheDesc: "Served entirely offline from a local Pokédex — no internet required.",
     featureTeam: "Custom teams",
+    featureTeamDesc: "Assemble and fine-tune up to six battle-ready Pokémon.",
     featurePokedex: "Pokédex",
+    featurePokedexDesc: "Browse stats, moves, and type matchups for Gen 1.",
     loadingTitle: "First-time setup & local Pokédex cache · Step {{step}}/{{total}}",
     initializing: "Initializing…",
     progress: "Data loading progress · {{progress}}%",
@@ -145,6 +158,10 @@ const en = {
     imagesLoading:
       "Caching images: {{loaded}}/{{total}} (runs in background — you can start now).",
     start: "Start Game →",
+    statsPokemon: "Pokémon",
+    statsMoves: "Moves",
+    statsImages: "Sprites cached",
+    footer: "Local PokéAPI · FastAPI · React — a class project battle simulator.",
   },
 
   team: {
@@ -178,6 +195,39 @@ const en = {
     bench: "Bench",
     viewDetails: "View details ▼",
     collapseDetails: "Collapse details ▲",
+  },
+
+  coverage: {
+    title: "Team Coverage",
+    subtitle: "Updates as you add each Pokémon",
+    empty: "Add Pokémon to see your team's type coverage.",
+    scoreLabel: "Team score",
+    scoreAria: "Team score",
+    gradeBuilding: "Building",
+    gradeWeak: "Weak",
+    gradeFair: "Fair",
+    gradeSolid: "Solid",
+    gradeExcellent: "Excellent",
+    coveredTypes: "{{covered}}/{{total}} types covered",
+    segResisted: "Resisted",
+    segNeutral: "Neutral",
+    segUnresisted: "Unresisted",
+    segCritical: "Critical",
+    insightWeakCritical: "Critical weakness: {{type}}",
+    insightWeakCount: "{{count}} weak",
+    insightUnresisted: "No resist for {{type}}",
+    insightNoResist: "Uncovered",
+    insightStrong: "Best covered: {{type}}",
+    insightResistCount: "{{count}} resist",
+    insightSuggest: "Add a {{type}} type",
+    recommendTitle: "Recommended to raise your score",
+    recommendGain: "+{{gain}}",
+    recommendPatches: "Patches {{types}}",
+    sharedWeaknesses: "Shared weaknesses",
+    teamResists: "Team resists",
+    suggestedAdditions: "Suggested additions",
+    wellBalanced: "Well balanced",
+    sharedWeakCount: "{{count}} shared weak",
   },
 
   pokedex: {
@@ -216,9 +266,9 @@ const en = {
     entering: "Entering battle…",
     loadFailed: "Could not load battle state{{error}}",
     title: "⚔️ Pokémon Battle",
-    fast: "⚡ Fast",
-    normal: "🎬 Normal",
-    exit: "🚪 Exit",
+    fast: "Fast",
+    normal: "Normal",
+    exit: "Exit battle",
     bag: "🎒 Bag",
     bagEmpty: "Items can't be used in battle in this version; the bag is empty.",
     fight: "Fight",
@@ -264,6 +314,10 @@ const en = {
     types: "Types",
     ability: "Ability",
     faintedShort: "FAINTED",
+    transformed: "↯ Transformed → {{target}}",
+    feedTitle: "Battle log",
+    feedAwaiting: "Awaiting your move",
+    feedEmptyHint: "Battle events will appear here as the match progresses.",
   },
 
   builder: {

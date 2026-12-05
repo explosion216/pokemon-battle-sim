@@ -18,7 +18,8 @@ export function TurnInfo({
         : winner === "opponent"
           ? t("battle.lose")
           : t("battle.draw");
-    return <div className="turn-banner result">{text}</div>;
+    const cls = winner === "player" ? "win" : winner === "opponent" ? "lose" : "draw";
+    return <div className={`turn-banner result result-${cls}`}>{text}</div>;
   }
   const label = needsSwitch ? t("battle.selectSub") : t("battle.selectAction");
   return <div className="turn-banner">{t("battle.turn", { turn: turnCount, label })}</div>;

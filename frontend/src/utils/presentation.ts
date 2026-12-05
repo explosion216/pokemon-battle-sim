@@ -27,10 +27,11 @@ export interface Presentation {
 }
 
 export function fromMember(m: TeamMemberInfo): ActiveView {
-  // ``species`` reflects a post-Transform form (Ditto -> target); fall back to
-  // ``name`` for non-transformed members and older payloads without the field.
+  // ``name`` keeps the original identity (still "ditto" after Transform) while
+  // ``species`` is the sprite key reflecting a post-Transform form (Ditto ->
+  // target). Fall back to ``name`` for older payloads without the field.
   return {
-    name: m.species ?? m.name,
+    name: m.name,
     species: m.species ?? m.name,
     current_hp: m.current_hp,
     max_hp: m.max_hp,
@@ -51,6 +52,7 @@ export function initialPresentation(state: BattleStateResponse): Presentation {
 /** Apply one played event's snapshot to the given side's active view. */
 export function applyEvent(view: ActiveView, side: "player" | "opponent", ev: BattleEvent): ActiveView {
   const isPlayer = side === "player";
+  const name = isPlayer ? ev.name_player : ev.name_opponent;
   const species = isPlayer ? ev.species_player : ev.species_opponent;
   const hp = isPlayer ? ev.hp_player : ev.hp_opponent;
   const maxHp = isPlayer ? ev.max_hp_player : ev.max_hp_opponent;
@@ -58,7 +60,7 @@ export function applyEvent(view: ActiveView, side: "player" | "opponent", ev: Ba
   const volatile = isPlayer ? ev.volatile_status_player : ev.volatile_status_opponent;
   const substitute = isPlayer ? ev.substitute_hp_player : ev.substitute_hp_opponent;
   return {
-    name: species ?? view.name,
+    name: name ?? view.name,
     species: species ?? view.species,
     current_hp: hp ?? view.current_hp,
     max_hp: maxHp ?? view.max_hp,
@@ -73,7 +75,9 @@ export function applyEvent(view: ActiveView, side: "player" | "opponent", ev: Ba
 /**
  * Merge a presentation view back into a full ``TeamMemberInfo`` for the card.
  * Static fields (types, ability, level, moves) come from the matching team
- * member; dynamic fields come from the view.
+ * member; dynamic fields come from the view. ``name`` stays the original
+ * identity (Ditto keeps its name) while ``species`` drives the sprite key so a
+ * transformed form is rendered (not reverted to Ditto).
  */
 export function mergeActive(
   canonicalActive: TeamMemberInfo,
@@ -84,6 +88,7 @@ export function mergeActive(
   return {
     ...base,
     name: view.name,
+    species: view.species,
     current_hp: view.current_hp,
     max_hp: view.max_hp,
     fainted: view.current_hp <= 0,

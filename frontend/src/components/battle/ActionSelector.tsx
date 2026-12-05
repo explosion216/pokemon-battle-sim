@@ -2,6 +2,7 @@
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { BattleStateResponse } from "../../types";
+import { titleCase } from "../../utils/format";
 import { MoveSelector } from "./MoveSelector";
 import { SwitchSelector } from "./SwitchSelector";
 
@@ -22,7 +23,6 @@ export function ActionSelector({
   const [view, setView] = useState<View>("main");
   const [notice, setNotice] = useState<string | null>(null);
 
-  // Reset to the main menu whenever a turn resolves (or a switch is required).
   useEffect(() => {
     setView("main");
     setNotice(null);
@@ -41,10 +41,17 @@ export function ActionSelector({
 
   if (view === "bag") {
     return (
-      <div className="card">
-        <h4>{t("battle.bag")}</h4>
+      <div>
+        <div className="command-head">
+          <div>
+            <div className="command-eyebrow">BAG</div>
+            <h2>{t("battle.bag")}</h2>
+          </div>
+        </div>
         <div className="muted">{t("battle.bagEmpty")}</div>
-        <button onClick={() => setView("main")}>{t("common.back")}</button>
+        <button className="nav-btn nav-btn-secondary" onClick={() => setView("main")} style={{ marginTop: 12 }}>
+          {t("common.back")}
+        </button>
       </div>
     );
   }
@@ -62,34 +69,43 @@ export function ActionSelector({
     );
   }
 
-  const items: { key: View; icon: string; label: string; desc: string }[] = [
-    { key: "move", icon: "⚔️", label: t("battle.fight"), desc: t("battle.fightDesc") },
-    { key: "bag", icon: "🎒", label: t("battle.bagLabel"), desc: t("battle.bagDesc") },
-    { key: "pokemon", icon: "🔄", label: t("battle.pokemon"), desc: t("battle.pokemonDesc") },
-    { key: "main", icon: "🏃", label: t("battle.run"), desc: t("battle.runDesc") },
+  const items: { key: View; icon: string; label: string; desc: string; cls: string }[] = [
+    { key: "move", icon: "⚔", label: t("battle.fight"), desc: t("battle.fightDesc"), cls: "command-fight" },
+    { key: "bag", icon: "🎒", label: t("battle.bagLabel"), desc: t("battle.bagDesc"), cls: "command-bag" },
+    { key: "pokemon", icon: "⇄", label: t("battle.pokemon"), desc: t("battle.pokemonDesc"), cls: "command-switch" },
+    { key: "main", icon: "➜", label: t("battle.run"), desc: t("battle.runDesc"), cls: "command-run" },
   ];
 
   return (
-    <div className="card">
-      <h4>{t("battle.chooseAction")}</h4>
+    <div>
+      <div className="command-head">
+        <div>
+          <div className="command-eyebrow">YOUR TURN · COMMAND SELECT</div>
+          <h2>What will <em>{titleCase(state.player_active.name)}</em> do?</h2>
+        </div>
+      </div>
       {notice && <div className="error-banner">{notice}</div>}
-      <div className="btn-grid">
+      <div className="command-grid-pro">
         {items.map((it) => (
-          <div key={it.key} className="btn-cell">
-            <button
-              onClick={() => {
-                if (it.key === "main") {
-                  setNotice(t("battle.noRun"));
-                } else {
-                  setNotice(null);
-                  setView(it.key);
-                }
-              }}
-            >
-              {it.icon} {it.label}
-            </button>
-            <div className="muted">{it.desc}</div>
-          </div>
+          <button
+            key={it.key}
+            className={`command-card ${it.cls}`}
+            onClick={() => {
+              if (it.key === "main") {
+                setNotice(t("battle.noRun"));
+              } else {
+                setNotice(null);
+                setView(it.key);
+              }
+            }}
+          >
+            <span className="command-icon">{it.icon}</span>
+            <span className="command-copy">
+              <strong>{it.label}</strong>
+              <small>{it.desc}</small>
+            </span>
+            <span className="command-arrow">↗</span>
+          </button>
         ))}
       </div>
     </div>
